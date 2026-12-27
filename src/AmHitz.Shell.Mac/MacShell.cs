@@ -157,7 +157,7 @@ internal sealed class Application(ShellOptions options, IReadOnlyList<IShellModu
     }
 
     /// <summary>Called again as soon as the commands of the modules are known.</summary>
-    private void CreateMenu()
+    internal void CreateMenu()
     {
         var bar = New("NSMenu");
         AddMenu(bar, options.AppName,
@@ -207,8 +207,10 @@ internal sealed class Application(ShellOptions options, IReadOnlyList<IShellModu
             Item(options.AppName, () => _window?.ShowWindow()),
         ]));
         App.Send("setMainMenu:", bar);
+        bar.Send("release");
     }
 
+    /// <returns>The new menu. It belongs to <paramref name="bar"/>.</returns>
     private static nint AddMenu(nint bar, string title, IReadOnlyList<nint> items)
     {
         var menu = Class("NSMenu").Send("alloc").Send("initWithTitle:", String(title));
@@ -217,18 +219,23 @@ internal sealed class Application(ShellOptions options, IReadOnlyList<IShellModu
         var entry = New("NSMenuItem");
         entry.Send("setSubmenu:", menu);
         bar.Send("addItem:", entry);
+        entry.Send("release");
+        menu.Send("release");
         return menu;
     }
 
     private static nint Separator() => Class("NSMenuItem").Send("separatorItem");
 
-    /// <summary>Menu item that is handled by the element that has the focus.</summary>
+    /// <summary>
+    /// Menu item that is handled by the element that has the focus. As with <c>separatorItem</c>, macOS releases it on its
+    /// own once no menu holds it.
+    /// </summary>
     private static nint Item(string title, string method, string key = "", int modifiers = Command)
     {
         var item = Class("NSMenuItem").Send("alloc")
             .Send("initWithTitle:action:keyEquivalent:", String(title), ObjectiveC.Selector(method), String(key));
         item.Send("setKeyEquivalentModifierMask:", modifiers);
-        return item;
+        return item.Send("autorelease");
     }
 
     private static nint Item(string title, Action action, string key = "")

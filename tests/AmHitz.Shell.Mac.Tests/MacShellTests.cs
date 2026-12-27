@@ -335,6 +335,74 @@ public sealed class MacShellTests : IAsyncLifetime
         }, pages.Address);
     }
 
+    /// <summary>
+    /// The menu is created again when the modules are known. The new one is complete, and former ones do not pile up.
+    /// macOS 15 itself may hold on to a single one.
+    /// </summary>
+    [Fact]
+    public Task Menu_IsReplacedWithoutLeavingFormerOnesBehind() => OnMainThreadAsync(async () =>
+    {
+        var application = new Application(CreateOptions(), []);
+        // The table does not keep its content alive.
+        var menus = Class("NSHashTable").Send("weakObjectsHashTable").Send("retain");
+        var items = Class("NSHashTable").Send("weakObjectsHashTable").Send("retain");
+        nint itemsPerMenu = 0;
+        for (var i = 0; i < 5; i++)
+        {
+            InPool(() =>
+            {
+                application.CreateMenu();
+                menus.Send("addObject:", App.Send("mainMenu"));
+                var all = MenuItems(App.Send("mainMenu"));
+                all.ForEach(item => items.Send("addObject:", item));
+                itemsPerMenu = all.Count;
+            });
+            await Task.Delay(100, Ct);
+        }
+
+        InPool(() =>
+        {
+            // The current one and at most one former one.
+            Assert.InRange(menus.Send("allObjects").Send("count"), 1, 2);
+            Assert.InRange(items.Send("allObjects").Send("count"), itemsPerMenu, 2 * itemsPerMenu);
+        });
+        menus.Send("release");
+        items.Send("release");
+
+        var titles = MenuItems(App.Send("mainMenu")).Select(i => i.Send("title").Text()).ToList();
+        Assert.Contains(ShellText.Get("Menu_Quit", "Example"), titles);
+        Assert.Contains(ShellText.Get("Menu_Paste"), titles);
+        Assert.Contains(ShellText.Get("Menu_Minimize"), titles);
+    });
+
+    /// <summary>Without events macOS may keep for a long time what it releases on its own; here it is gone at the end.</summary>
+    private static void InPool(Action work)
+    {
+        var pool = New("NSAutoreleasePool");
+        try
+        {
+            work();
+        }
+        finally
+        {
+            pool.Send("drain");
+        }
+    }
+
+    private static List<nint> MenuItems(nint menu)
+    {
+        List<nint> found = [];
+        for (nint i = 0; i < menu.Send("numberOfItems"); i++)
+        {
+            var item = menu.Send("itemAtIndex:", i);
+            found.Add(item);
+            if (item.Send("submenu") is not 0 and var submenu)
+                found.AddRange(MenuItems(submenu));
+        }
+
+        return found;
+    }
+
     private static IEnumerable<nint> Windows()
     {
         var windows = App.Send("windows");
