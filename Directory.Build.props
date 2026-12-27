@@ -8,6 +8,7 @@
     <Deterministic>true</Deterministic>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <VersionPrefix>0.1.0</VersionPrefix>
     <Authors>Breukel Software GmbH</Authors>
     <Copyright>Copyright (c) 2026 Breukel Software GmbH</Copyright>

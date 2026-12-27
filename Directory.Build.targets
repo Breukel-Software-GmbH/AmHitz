@@ -1,0 +1,7 @@
+﻿<Project>
+
+  <!-- Applications get these files with the packages; the projects of this repository refer to them directly. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\AmHitz.Shell.Windows\buildTransitive\AmHitz.Shell.Windows.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)src\AmHitz.Shell.Mac\buildTransitive\AmHitz.Shell.Mac.targets" />
+
+</Project>

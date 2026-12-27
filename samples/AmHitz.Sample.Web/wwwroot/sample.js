@@ -85,13 +85,69 @@ byId('file').onchange = event => run(async () => {
 byId('pair').onclick = () => run(async () => {
   byId('code').textContent = (await post(`${api}/pairing-codes`)).code;
 });
+// In the desktop shell the page can set up printing on this computer. In a normal browser this section stays hidden.
+const sharingText = { none: 'Not shared', owner: 'Only for me', group: 'For my department' };
+const pairingTimeoutMs = 10 * 60 * 1000;
+let shell = null;
+
+async function connectShell() {
+  if (!window.amhitz) return;
+  try {
+    shell = await amhitz.connect([1]);
+  } catch {
+    return; // Without a common version the page works as in a normal browser.
+  }
+  if (!shell.capabilities.includes('printing.pair')) return;
+  byId('computer').hidden = false;
+  amhitz.on('printing.changed', () => run(refreshComputer));
+}
+
+async function refreshComputer() {
+  if (byId('computer').hidden || byId('content').hidden) return;
+  const [status, devices] = await Promise.all([amhitz.invoke('printing.status'), call(`${api}/devices`)]);
+
+  // The shell does not know who is signed in here; the computer may be paired with another employee.
+  const isMine = devices.some(d => d.id === status.deviceId);
+  byId('computer-status').textContent = isMine ? `${shell.deviceName} is paired with your account.`
+    : status.deviceId ? `${shell.deviceName} is paired with another account.`
+    : `${shell.deviceName} is not paired.`;
+  byId('pair-computer').hidden = isMine;
+  byId('printers').replaceChildren(...(isMine ? status.printers : []).map(p => {
+    const item = element('li', '');
+    const label = element('label', `${p.name} `);
+    const select = document.createElement('select');
+    for (const [value, text] of Object.entries(sharingText)) {
+      const option = element('option', text);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = p.sharing;
+    select.onchange = () => run(() => amhitz.invoke('printing.setSharing', { printer: p.name, sharing: select.value }));
+    label.append(select);
+    item.append(label);
+    return item;
+  }));
+}
+
+byId('pair-computer').onclick = () => run(async () => {
+  const { code } = await post(`${api}/pairing-codes`);
+  try {
+    await amhitz.invoke('printing.pair', { code }, pairingTimeoutMs);
+  } catch (error) {
+    if (error.code !== 'declined') throw error;
+  }
+  await refreshComputer();
+});
+
 byId('employee').onchange = event => run(async () => {
   await call(`/sample/sign-in/${event.target.value}`, { method: 'POST' });
   byId('code').textContent = '';
   byId('content').hidden = false;
+  await refreshComputer();
 });
 
 (async () => {
+  await connectShell();
   const employees = await call('/sample/employees');
   byId('employee').append(element('option', 'Please choose'), ...employees.map(e => {
     const option = element('option', `${e.name}, ${e.department}`);

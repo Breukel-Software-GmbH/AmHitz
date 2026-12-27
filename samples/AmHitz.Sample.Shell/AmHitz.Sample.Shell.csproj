@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Without a platform the target is macOS. -->
+    <TargetFrameworks>net11.0-windows10.0.19041.0;net11.0</TargetFrameworks>
+    <IsWindowsTarget Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">true</IsWindowsTarget>
+    <SupportedOSPlatformVersion Condition="'$(IsWindowsTarget)' == 'true'">10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWindowsForms Condition="'$(IsWindowsTarget)' == 'true'">true</UseWindowsForms>
+    <!-- Creates "AmHitz Sample.app" when published for osx-arm64. -->
+    <AmHitzBundleId>org.amhitz.sample</AmHitzBundleId>
+    <AmHitzBundleName>AmHitz Sample</AmHitzBundleName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AmHitz.Shell.Windows\AmHitz.Shell.Windows.csproj" Condition="'$(IsWindowsTarget)' == 'true'" />
+    <ProjectReference Include="..\..\src\AmHitz.Shell.Mac\AmHitz.Shell.Mac.csproj" Condition="'$(IsWindowsTarget)' != 'true'" />
+  </ItemGroup>
+
+</Project>

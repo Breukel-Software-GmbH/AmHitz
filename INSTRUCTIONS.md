@@ -44,9 +44,13 @@ A change that touches one of these points needs a test that fails without it.
 dotnet test tests/AmHitz.Tests
 dotnet test tests/AmHitz.Client.Windows.Tests
 dotnet test tests/AmHitz.Client.Mac.Tests
+dotnet test tests/AmHitz.Shell.Windows.Tests
+dotnet test tests/AmHitz.Shell.Mac.Tests
 ```
 
 - The Windows tests need the printer "Microsoft Print to PDF". Do not run them twice at the same time: both runs would share one printer queue.
+- The shell tests open real windows for a moment, so they need a signed-in session. On Windows they also need the WebView2 runtime.
+- With `AMHITZ_TEST_PICTURES`, the Mac shell tests write pictures of the windows into that folder.
 - The Mac tests are skipped on other systems. The keychain tests need a signed-in session and are skipped over SSH.
 - `AMHITZ_TEST_SQLSERVER` holds a connection string without a database. The test creates its own database and deletes it. Without the variable it is skipped.
 - `AMHITZ_TEST_QUEUE` names a print queue on the Mac. The test stops the queue, checks what has arrived and cancels it, so nothing is printed.

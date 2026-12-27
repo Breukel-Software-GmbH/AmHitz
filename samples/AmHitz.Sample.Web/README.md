@@ -19,4 +19,6 @@ An ASP.NET Core application with SQLite that uses AmHitz for printing. Three emp
 
 4. Choose the printer in the page and print the delivery note, a file or the test page. "Microsoft Print to PDF" asks for a file name on Windows, so no paper is needed.
 
+The [desktop shell](../AmHitz.Sample.Shell/README.md) shows the same page in a window. There, the section "This computer" pairs with one click and shares the printers.
+
 The database and the temporary print files are in the folder `data` of the application.

@@ -10,8 +10,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AmHitz.Client.Mac" />
+    <InternalsVisibleTo Include="AmHitz.Shell" />
     <InternalsVisibleTo Include="AmHitz.Tests" />
     <InternalsVisibleTo Include="AmHitz.Client.Windows.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Windows.Tests" />
   </ItemGroup>
 
 </Project>

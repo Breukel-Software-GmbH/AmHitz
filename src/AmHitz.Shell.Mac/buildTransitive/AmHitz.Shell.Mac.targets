@@ -1,0 +1,57 @@
+﻿<Project>
+
+  <!--
+    Publishing a program for osx-arm64 also creates the application bundle, next to the publish folder. This works on
+    every system; the signature, without which Apple silicon starts nothing, needs a Mac (see AmHitzBundleSign).
+  -->
+  <PropertyGroup>
+    <AmHitzBundleName Condition="'$(AmHitzBundleName)' == ''">$(AssemblyName)</AmHitzBundleName>
+    <AmHitzBundleLanguages Condition="'$(AmHitzBundleLanguages)' == ''">en;de</AmHitzBundleLanguages>
+    <AmHitzBundleSign Condition="'$(AmHitzBundleSign)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">-</AmHitzBundleSign>
+  </PropertyGroup>
+
+  <Target Name="AmHitzCreateBundle" AfterTargets="Publish"
+          Condition="'$(AmHitzBundleId)' != '' and '$(RuntimeIdentifier)' == 'osx-arm64' and '$(OutputType)' != 'Library'">
+    <PropertyGroup>
+      <_AmHitzBundle>$([System.IO.Path]::GetFullPath('$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))../$(AmHitzBundleName).app', '$(MSBuildProjectDirectory)'))</_AmHitzBundle>
+      <_AmHitzIcon Condition="'$(AmHitzBundleIcon)' != ''">$([System.IO.Path]::GetFileName('$(AmHitzBundleIcon)'))</_AmHitzIcon>
+      <_AmHitzName>$(AmHitzBundleName.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;'))</_AmHitzName>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AmHitzFile Include="$(PublishDir)**\*" Exclude="$(PublishDir)**\*.pdb" />
+      <_AmHitzLanguage Include="$(AmHitzBundleLanguages)" />
+      <_AmHitzText Include="CFBundleExecutable" Text="$(AssemblyName)" />
+      <_AmHitzText Include="CFBundleIdentifier" Text="$(AmHitzBundleId)" />
+      <_AmHitzText Include="CFBundleName" Text="$(_AmHitzName)" />
+      <_AmHitzText Include="CFBundleDisplayName" Text="$(_AmHitzName)" />
+      <_AmHitzText Include="CFBundleIconFile" Text="$(_AmHitzIcon)" Condition="'$(_AmHitzIcon)' != ''" />
+      <_AmHitzText Include="CFBundleVersion" Text="$(VersionPrefix)" />
+      <_AmHitzText Include="CFBundleShortVersionString" Text="$(VersionPrefix)" />
+      <_AmHitzText Include="CFBundlePackageType" Text="APPL" />
+      <_AmHitzText Include="CFBundleDevelopmentRegion" Text="en" />
+      <_AmHitzText Include="LSMinimumSystemVersion" Text="15.0" />
+      <_AmHitzText Include="NSPrincipalClass" Text="NSApplication" />
+      <_AmHitzText Include="NSLocalNetworkUsageDescription" Text="$(_AmHitzName) connects to its server in your network." />
+      <_AmHitzText Include="NSDownloadsFolderUsageDescription" Text="$(_AmHitzName) saves downloaded files in the folder “Downloads”." />
+      <_AmHitzYes Include="NSHighResolutionCapable;LSMultipleInstancesProhibited" />
+    </ItemGroup>
+
+    <RemoveDir Directories="$(_AmHitzBundle)" />
+    <Copy SourceFiles="@(_AmHitzFile)" DestinationFiles="@(_AmHitzFile->'$(_AmHitzBundle)/Contents/MacOS/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(AmHitzBundleIcon)" DestinationFolder="$(_AmHitzBundle)/Contents/Resources" Condition="'$(AmHitzBundleIcon)' != ''" />
+
+    <WriteLinesToFile File="$(_AmHitzBundle)/Contents/Info.plist" Encoding="utf-8" Overwrite="true" Lines="&lt;plist version=&quot;1.0&quot;&gt;&lt;dict /&gt;&lt;/plist&gt;" />
+    <!-- Servers without HTTPS exist in local networks. The shell asks the user or the developer before. -->
+    <PropertyGroup>
+      <_AmHitzEntries>@(_AmHitzText->'&lt;key&gt;%(Identity)&lt;/key&gt;&lt;string&gt;%(Text)&lt;/string&gt;', '')</_AmHitzEntries>
+      <_AmHitzEntries>$(_AmHitzEntries)@(_AmHitzYes->'&lt;key&gt;%(Identity)&lt;/key&gt;&lt;true /&gt;', '')</_AmHitzEntries>
+      <_AmHitzEntries>$(_AmHitzEntries)&lt;key&gt;NSAppTransportSecurity&lt;/key&gt;&lt;dict&gt;&lt;key&gt;NSAllowsArbitraryLoadsInWebContent&lt;/key&gt;&lt;true /&gt;&lt;/dict&gt;</_AmHitzEntries>
+      <_AmHitzEntries>$(_AmHitzEntries)&lt;key&gt;CFBundleLocalizations&lt;/key&gt;&lt;array&gt;@(_AmHitzLanguage->'&lt;string&gt;%(Identity)&lt;/string&gt;', '')&lt;/array&gt;</_AmHitzEntries>
+    </PropertyGroup>
+    <XmlPoke XmlInputPath="$(_AmHitzBundle)/Contents/Info.plist" Query="/plist/dict" Value="$(_AmHitzEntries)" />
+
+    <Exec Command="codesign --force --sign &quot;$(AmHitzBundleSign)&quot; &quot;$(_AmHitzBundle)&quot;" Condition="'$(AmHitzBundleSign)' != ''" />
+    <Message Text="$(MSBuildProjectName) -> $(_AmHitzBundle)" Importance="high" />
+  </Target>
+
+</Project>

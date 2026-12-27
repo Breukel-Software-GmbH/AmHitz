@@ -2,12 +2,12 @@
 
 AmHitz turns any web application into a desktop program with access to local devices. Printing comes first, scanning will follow.
 
-> **Status: in development.** Printing works from the source code. There are no packages yet, and the shell is not built. The [concept](docs/explanation/concept.md) describes the whole plan.
+> **Status: in development.** Printing and the shell work from the source code. There are no packages yet. The [concept](docs/explanation/concept.md) describes the whole plan.
 
 ## What it does
 
 - **Printing:** Add the server part to an ASP.NET Core application. A print client on the computer with the printer fetches the jobs and hands them to the operating system. The client also runs without a window, as a console program.
-- **Shell (planned):** A window around your web application, using WebView2 on Windows and WKWebView on macOS. Modules give the page access to device functions. In a normal browser the shell is simply missing, and the page still works.
+- **Shell:** A window around your web application, using WebView2 on Windows and WKWebView on macOS. Modules give the page access to device functions. In a normal browser the shell is simply missing, and the page still works.
 
 ## Principles
 
@@ -18,11 +18,11 @@ AmHitz turns any web application into a desktop program with access to local dev
 
 ## Platforms
 
-Windows and macOS. Linux and ChromeOS are postponed, not rejected.
+Windows and macOS; on the Mac, Apple silicon with macOS 15 or later. Linux and ChromeOS are postponed, not rejected.
 
 ## Try it
 
-With the .NET 11 SDK: start the [sample application](samples/AmHitz.Sample.Web/README.md) and print from its page. "Microsoft Print to PDF" is enough on Windows.
+With the .NET 11 SDK: start the [sample application](samples/AmHitz.Sample.Web/README.md) and print from its page. "Microsoft Print to PDF" is enough on Windows. The [sample shell](samples/AmHitz.Sample.Shell/README.md) shows the same page in a window.
 
 ## Documentation
 

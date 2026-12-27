@@ -1,6 +1,6 @@
 ﻿# Concept
 
-- **Status:** approved; printing is built, the shell is not
+- **Status:** approved; printing and the shell are built
 - **Date:** 2026-12-27
 
 Section 9 lists the questions that are still open.
@@ -86,7 +86,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 ## 6. Shell
 
 - **Options:** name, icon, server address (fixed or chosen by the user), data directory, app id, active modules, printing from the page allowed or not.
-- **The app id separates applications on the same computer:** single instance, data directory, protection purpose and keychain entry all derive from it.
+- **The app id separates applications on the same computer:** data directory and keychain entry derive from it, and the single instance from both the id and the data directory.
 - **Page printing** (`window.print`, Ctrl+P) is allowed by default and can be switched off.
 - **A fixed address must use HTTPS** unless the developer allows HTTP explicitly. For an unencrypted address typed by the user, the shell asks for confirmation.
 - **Modules** may contribute bridge functions, menu commands, a status line and a window. They can ask the shell to keep running in the background and can delay its exit. Nothing else in the main window knows what a module does.
@@ -126,9 +126,9 @@ Both use English names, strings for enums, and codes instead of sentences for er
 |---|---|
 | **Several server instances.** Pairing codes, activity and rate limits live in memory, print files on the local disk. | The first release supports one active instance. Documented; no half solution. |
 | **Mac parts can be compiled on Windows but not run there.** | Every step needs a run on a real Mac. Reports name what was not tested there. |
-| **Intel Macs.** Native calls differ between the two processor types. | Support only `osx-arm64` at first. Refuse to start elsewhere with a clear message. |
+| **Intel Macs.** Native calls differ between the two processor types. | Only `osx-arm64` with macOS 15 or later is supported. Elsewhere the program refuses to start with a clear message. |
 | **WebView2 pulls in a WPF reference** that causes build warning MSB3277. | `AmHitz.Shell.Windows` ships a build target that removes it. |
-| **A Mac program needs a bundle** with `Info.plist`, icon and signature. A NuGet package does not create it. | Provide a build script or target together with the shell and use it for the sample. |
+| **A Mac program needs a bundle** with `Info.plist`, icon and signature. A NuGet package does not create it. | `AmHitz.Shell.Mac` ships a build target that creates the bundle. The signature needs a Mac. |
 | **Unsigned programs** trigger warnings on both systems. | Settled before publication. The keychain entry on the Mac may also depend on the signature; this is checked there. |
 | **The origin boundary is per host, not per path.** Another application on the same host can reach the bridge. | Documented. It still cannot read the token or pair without the user's confirmation. |
 | **Rate limit behind a proxy** sees only the proxy's address. | The host must configure forwarded headers. Documented with an example. |
@@ -137,12 +137,9 @@ Both use English names, strings for enums, and codes instead of sentences for er
 
 ## 9. Open questions
 
-**Before the shell is built**
-
-1. Is Apple silicon with macOS 15 or later enough?
-
 **Before publication**
 
+1. Is Apple silicon with macOS 15 or later enough? The shell is built on this assumption.
 2. Which author address should published commits carry?
 3. Programs for Windows contain `Microsoft.Windows.SDK.NET.dll`. Its license is the Windows SDK license, not one of the allowed ones. Is that acceptable for shipped programs? The packages do not contain the file.
 
@@ -157,7 +154,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 
 ## 11. Third-party licenses
 
-[THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES) contains the texts for everything that is shipped. Overview, including the planned shell:
+[THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES) contains the texts for everything that is shipped. Overview:
 
 | Component | License | Used in |
 |---|---|---|

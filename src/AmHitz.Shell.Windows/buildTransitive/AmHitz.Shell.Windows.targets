@@ -1,0 +1,13 @@
+﻿<Project>
+
+  <!--
+    The WebView2 package refers to its WPF library even without WPF. That library needs another version of WindowsBase
+    than .NET contains, which causes the build warning MSB3277.
+  -->
+  <Target Name="AmHitzRemoveWebView2Wpf" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseWPF)' != 'true'">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

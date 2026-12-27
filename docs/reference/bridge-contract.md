@@ -1,4 +1,4 @@
-﻿# Bridge contract, version 1 (draft)
+﻿# Bridge contract, version 1
 
 Contract between a web page and the shell that shows it. Print jobs, files and device tokens never pass through the bridge.
 
@@ -33,10 +33,12 @@ Allowed is exactly one origin: scheme, host and port of the configured server. T
 | main document of the main window, allowed origin | answered |
 | any other origin, including another port or scheme | dropped without an answer |
 | frame, even with the allowed origin | cannot reach the bridge |
-| secondary window opened by the page | messaging is switched off |
+| secondary window opened by the page | cannot reach the bridge |
 | document that has been left | its answer is dropped; negotiation starts again |
 
 `window.amhitz` is only a convenience. A script could imitate or bypass it, so it is not part of the protection.
+
+The protection separates origins, not parts of one application. A frame with the allowed origin can run scripts in the main document, as in any browser, and reach the bridge that way.
 
 ### Navigation
 
@@ -60,7 +62,7 @@ This also applies to redirects. Certificate errors cannot be skipped. On Windows
 ```
 
 - A message has at most 4096 characters, an `id` 1 to 64.
-- Without a readable `id` and `method` there is no answer. Duplicate fields, wrong types and missing fields give `invalid`. Unknown fields are ignored.
+- A message without a readable `id` and `method`, or with duplicate fields, gets no answer. Wrong types and missing fields inside `data` give `invalid`. Unknown fields are ignored.
 - Default timeouts: 3 s for `connect`, 10 s for other calls. Pairing waits for the user until the code expires.
 
 ## Methods
@@ -72,7 +74,7 @@ This also applies to redirects. Certificate errors cannot be skipped. On Windows
 | `printing.setSharing` | `printer`, `sharing` | as `printing.status` |
 | `printing.pair` | `code`, at most 20 characters | as `printing.status` |
 
-`deviceId` is `null` while the computer is not paired. `notice` is `null` or a code, for example `tokenRejected` or `serverUnreachable`. `printing.setSharing` accepts only printers that exist at that moment.
+`deviceId` is `null` while the computer is not paired. `notice` is `null` or one of the codes `tokenRejected`, `tokenUnreadable`, `serverUnreachable` and `updateRequired`. `printing.setSharing` accepts only printers that exist at that moment.
 
 The event `printing.changed` carries no data; the page asks for the status again.
 

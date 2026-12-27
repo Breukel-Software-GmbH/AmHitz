@@ -13,7 +13,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AmHitz.Client\AmHitz.Client.csproj" />
     <ProjectReference Include="..\..\src\AmHitz.Server.PdfPig\AmHitz.Server.PdfPig.csproj" />
+    <ProjectReference Include="..\..\src\AmHitz.Shell\AmHitz.Shell.csproj" />
     <Compile Include="..\Shared\Server\*.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\Shell\TestView.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <!-- The programs target only the newest version. -->

@@ -3,6 +3,7 @@
     <Project Path="apps/AmHitz.PrintClient/AmHitz.PrintClient.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/AmHitz.Sample.Shell/AmHitz.Sample.Shell.csproj" />
     <Project Path="samples/AmHitz.Sample.Web/AmHitz.Sample.Web.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -12,10 +13,15 @@
     <Project Path="src/AmHitz.Contracts/AmHitz.Contracts.csproj" />
     <Project Path="src/AmHitz.Server.PdfPig/AmHitz.Server.PdfPig.csproj" />
     <Project Path="src/AmHitz.Server/AmHitz.Server.csproj" />
+    <Project Path="src/AmHitz.Shell.Mac/AmHitz.Shell.Mac.csproj" />
+    <Project Path="src/AmHitz.Shell.Windows/AmHitz.Shell.Windows.csproj" />
+    <Project Path="src/AmHitz.Shell/AmHitz.Shell.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AmHitz.Client.Mac.Tests/AmHitz.Client.Mac.Tests.csproj" />
     <Project Path="tests/AmHitz.Client.Windows.Tests/AmHitz.Client.Windows.Tests.csproj" />
+    <Project Path="tests/AmHitz.Shell.Mac.Tests/AmHitz.Shell.Mac.Tests.csproj" />
+    <Project Path="tests/AmHitz.Shell.Windows.Tests/AmHitz.Shell.Windows.Tests.csproj" />
     <Project Path="tests/AmHitz.Tests/AmHitz.Tests.csproj" />
   </Folder>
 </Solution>

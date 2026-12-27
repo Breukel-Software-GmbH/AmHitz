@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Bridge between a web page and the desktop window that shows it, module interface and print module; independent of the operating system.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AmHitz.Client\AmHitz.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AmHitz.Shell.Mac" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Mac.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Windows" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Windows.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Tests" />
+  </ItemGroup>
+
+</Project>

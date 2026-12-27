@@ -1,6 +1,6 @@
 ﻿# Public API
 
-Server and client are built; the source code has the complete comments. The shell part is a draft and has not been compiled.
+The source code has the complete comments.
 
 ## Server
 
@@ -190,7 +190,30 @@ static int Main() => WindowsShell.Run(new ShellOptions
 }, modules => modules.AddPrinting());
 ```
 
-`MacShell.Run` has the same parameters. The icon comes from the program itself: the application icon on Windows, the bundle on macOS.
+`MacShell.Run` has the same parameters. It must run on the first thread of the program, and it does not return when the user quits, because macOS ends the process. The icon comes from the program itself: the application icon on Windows, the bundle on macOS.
+
+| Option | Default |
+|---|---|
+| `AppId`, `AppName` | required |
+| `AppVersion` | version of the program |
+| `Server` | `null`: the user chooses the address and can change it |
+| `AllowHttp` | `false`: a fixed address needs HTTPS |
+| `DataDirectory` | folder `AppId` in the local application data of the user |
+| `AllowPagePrinting` | `true` |
+
+On macOS, sign-in and cache of the page are not in `DataDirectory` but in the WebKit storage of the user, separate for each `AppId` and `DataDirectory`. In a frame, `window.print` has no effect there.
+
+### Bundle for macOS
+
+Publishing for `osx-arm64` creates the application bundle next to the publish folder if `AmHitzBundleId` is set:
+
+| MSBuild property | Meaning |
+|---|---|
+| `AmHitzBundleId` | bundle identifier, usually the same as `AppId` |
+| `AmHitzBundleName` | name of the bundle; default: assembly name |
+| `AmHitzBundleIcon` | path of an `.icns` file |
+| `AmHitzBundleLanguages` | default: `en;de` |
+| `AmHitzBundleSign` | signing identity; default: `-` (this computer only) on a Mac, no signature elsewhere |
 
 ### Modules
 
@@ -199,13 +222,13 @@ public interface IShellModule : IAsyncDisposable
 {
     string Name { get; }                                  // "printing", prefix of all its methods
     IReadOnlyList<string> Methods { get; }                // reported to the page as capabilities
-    Task StartAsync(IShellHost host, CancellationToken ct);
-    Task<object?> InvokeAsync(string method, JsonElement data, CancellationToken ct);
-
-    ShellModuleState State { get; }                       // status text, commands, keep running in background
+    IReadOnlyList<ShellCommand> Commands { get; }         // buttons and menu items, fixed after StartAsync
+    ShellModuleState State { get; }                       // status text, detail, keep running in background
     event Action? StateChanged;
 
-    Task ServerChangingAsync(Uri newServer, CancellationToken ct);
+    Task StartAsync(IShellHost host, CancellationToken ct);
+    Task<object?> InvokeAsync(string method, JsonElement data, CancellationToken ct);
+    Task<bool> ServerChangingAsync(Uri newServer, CancellationToken ct);  // false: keep the server
     Task<bool> PrepareExitAsync(CancellationToken ct);    // false: the user wants to stay
 }
 
@@ -220,6 +243,10 @@ public interface IShellHost
 }
 ```
 
+- `modules.Add(module)` activates a module of your own.
+- `BridgeData.Read<T>(data)` reads the data of a call strictly. A `BridgeException` reports its code to the page; any other exception becomes `failed`.
+- `InvokeAsync` is cancelled when the page is left.
+- `DisposeAsync` must not need the window thread.
 - A module never sees a message before the shell has checked sender, version, size and format.
 - The shell refuses methods that a module has not listed.
 - `ConfirmAsync` is a dialog of the operating system, outside the web page.

@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Calls AppKit and WebKit directly, so the package can be built on every system. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Desktop window around a web application for macOS (Apple silicon), with WKWebView and printing.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AmHitz.Client.Mac\AmHitz.Client.Mac.csproj" />
+    <ProjectReference Include="..\AmHitz.Shell\AmHitz.Shell.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Mac.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,288 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Server_Title" xml:space="preserve">
+    <value>Adresse des Servers für {0}</value>
+  </data>
+  <data name="Server_Hint" xml:space="preserve">
+    <value>Zum Beispiel https://app.example.com</value>
+  </data>
+  <data name="Server_Connect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="Server_Invalid" xml:space="preserve">
+    <value>Die Adresse ist ungültig.</value>
+  </data>
+  <data name="Server_NotEncrypted" xml:space="preserve">
+    <value>Ohne Verschlüsselung verbinden?</value>
+  </data>
+  <data name="Server_NotEncryptedText" xml:space="preserve">
+    <value>Die Verbindung zu {0} ist nicht verschlüsselt. Andere im Netzwerk können mitlesen, was übertragen wird, auch Passwörter und Dokumente.</value>
+  </data>
+  <data name="Server_ConnectAnyway" xml:space="preserve">
+    <value>Trotzdem verbinden</value>
+  </data>
+  <data name="Server_Change" xml:space="preserve">
+    <value>Server wechseln</value>
+  </data>
+  <data name="Server_Command" xml:space="preserve">
+    <value>Server …</value>
+  </data>
+  <data name="Server_CommandHint" xml:space="preserve">
+    <value>Adresse des Servers ändern</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Unreachable" xml:space="preserve">
+    <value>Der Server ist nicht erreichbar.</value>
+  </data>
+  <data name="Unreachable_Certificate" xml:space="preserve">
+    <value>Das Zertifikat des Servers wird auf diesem Rechner nicht anerkannt.</value>
+  </data>
+  <data name="Unreachable_Name" xml:space="preserve">
+    <value>Die Adresse des Servers ist unbekannt.</value>
+  </data>
+  <data name="Unreachable_Retry" xml:space="preserve">
+    <value>{0} versucht es alle {1} Sekunden erneut.</value>
+  </data>
+  <data name="Unreachable_Now" xml:space="preserve">
+    <value>Jetzt versuchen</value>
+  </data>
+  <data name="Closing" xml:space="preserve">
+    <value>{0} wird beendet.</value>
+  </data>
+  <data name="StartFailed" xml:space="preserve">
+    <value>{0} kann nicht starten.</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>{0} öffnen</value>
+  </data>
+  <data name="Tray_Quit" xml:space="preserve">
+    <value>Beenden</value>
+  </data>
+  <data name="Tray_Running" xml:space="preserve">
+    <value>{0} läuft weiter</value>
+  </data>
+  <data name="Tray_RunningText" xml:space="preserve">
+    <value>Die Gerätefunktionen bleiben erreichbar. Beenden über das Symbol im Infobereich.</value>
+  </data>
+  <data name="Runtime_Missing" xml:space="preserve">
+    <value>Die WebView2-Laufzeit von Microsoft fehlt.</value>
+  </data>
+  <data name="Runtime_MissingText" xml:space="preserve">
+    <value>{0} braucht sie zur Anzeige. Bitte installieren und {0} danach erneut starten.</value>
+  </data>
+  <data name="Runtime_Download" xml:space="preserve">
+    <value>Downloadseite öffnen</value>
+  </data>
+  <data name="Download_Failed" xml:space="preserve">
+    <value>Der Download ist fehlgeschlagen.</value>
+  </data>
+  <data name="Download_Done" xml:space="preserve">
+    <value>„{0}“ liegt im Ordner „Downloads“.</value>
+  </data>
+  <data name="Download_Show" xml:space="preserve">
+    <value>Im Finder zeigen</value>
+  </data>
+  <data name="Download_Name" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Mac_Processor" xml:space="preserve">
+    <value>{0} braucht einen Mac mit Apple-Chip.</value>
+  </data>
+  <data name="Menu_About" xml:space="preserve">
+    <value>Über {0}</value>
+  </data>
+  <data name="Menu_Hide" xml:space="preserve">
+    <value>{0} ausblenden</value>
+  </data>
+  <data name="Menu_HideOthers" xml:space="preserve">
+    <value>Andere ausblenden</value>
+  </data>
+  <data name="Menu_ShowAll" xml:space="preserve">
+    <value>Alle einblenden</value>
+  </data>
+  <data name="Menu_Quit" xml:space="preserve">
+    <value>{0} beenden</value>
+  </data>
+  <data name="Menu_File" xml:space="preserve">
+    <value>Ablage</value>
+  </data>
+  <data name="Menu_Print" xml:space="preserve">
+    <value>Seite drucken …</value>
+  </data>
+  <data name="Menu_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Menu_Undo" xml:space="preserve">
+    <value>Widerrufen</value>
+  </data>
+  <data name="Menu_Redo" xml:space="preserve">
+    <value>Wiederholen</value>
+  </data>
+  <data name="Menu_Cut" xml:space="preserve">
+    <value>Ausschneiden</value>
+  </data>
+  <data name="Menu_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="Menu_Paste" xml:space="preserve">
+    <value>Einsetzen</value>
+  </data>
+  <data name="Menu_SelectAll" xml:space="preserve">
+    <value>Alles auswählen</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>Darstellung</value>
+  </data>
+  <data name="Menu_Reload" xml:space="preserve">
+    <value>Seite neu laden</value>
+  </data>
+  <data name="Menu_ZoomIn" xml:space="preserve">
+    <value>Vergrößern</value>
+  </data>
+  <data name="Menu_ZoomOut" xml:space="preserve">
+    <value>Verkleinern</value>
+  </data>
+  <data name="Menu_ActualSize" xml:space="preserve">
+    <value>Originalgröße</value>
+  </data>
+  <data name="Menu_FullScreen" xml:space="preserve">
+    <value>Vollbild</value>
+  </data>
+  <data name="Menu_Window" xml:space="preserve">
+    <value>Fenster</value>
+  </data>
+  <data name="Menu_Close" xml:space="preserve">
+    <value>Schließen</value>
+  </data>
+  <data name="Menu_Minimize" xml:space="preserve">
+    <value>Im Dock ablegen</value>
+  </data>
+  <data name="Print_Command" xml:space="preserve">
+    <value>Drucken …</value>
+  </data>
+  <data name="Print_CommandHint" xml:space="preserve">
+    <value>Drucker freigeben, Aufträge ansehen, koppeln</value>
+  </data>
+  <data name="Print_Title" xml:space="preserve">
+    <value>{0} – Drucken</value>
+  </data>
+  <data name="Print_State" xml:space="preserve">
+    <value>Drucken: {0}</value>
+  </data>
+  <data name="Print_StateShared" xml:space="preserve">
+    <value>Drucken: {0}, {1}</value>
+  </data>
+  <data name="Print_SharedNone" xml:space="preserve">
+    <value>kein Drucker freigegeben</value>
+  </data>
+  <data name="Print_SharedOne" xml:space="preserve">
+    <value>1 Drucker freigegeben</value>
+  </data>
+  <data name="Print_SharedMany" xml:space="preserve">
+    <value>{0} Drucker freigegeben</value>
+  </data>
+  <data name="Print_Finishing" xml:space="preserve">
+    <value>Die laufende Übergabe an den Drucker wird noch abgeschlossen.</value>
+  </data>
+  <data name="Print_Connection" xml:space="preserve">
+    <value>Verbindung: {0}</value>
+  </data>
+  <data name="Print_Server" xml:space="preserve">
+    <value>Server: {0}</value>
+  </data>
+  <data name="Print_PairedAs" xml:space="preserve">
+    <value>Gekoppelt als {0} ({1})</value>
+  </data>
+  <data name="Print_Pair" xml:space="preserve">
+    <value>Diesen Rechner zum Drucken mit {0} koppeln?</value>
+  </data>
+  <data name="Print_PairText" xml:space="preserve">
+    <value>Der bei {0} angemeldete Benutzer kann danach die Drucker dieses Rechners freigeben.</value>
+  </data>
+  <data name="Print_PairReplaces" xml:space="preserve">
+    <value>Das ersetzt die Kopplung mit {0} ({1}).</value>
+  </data>
+  <data name="Print_PairAction" xml:space="preserve">
+    <value>Koppeln</value>
+  </data>
+  <data name="Print_PairButton" xml:space="preserve">
+    <value>Koppeln …</value>
+  </data>
+  <data name="Print_PairFailed" xml:space="preserve">
+    <value>Die Kopplung ist fehlgeschlagen.</value>
+  </data>
+  <data name="Print_Code" xml:space="preserve">
+    <value>Kopplungscode</value>
+  </data>
+  <data name="Print_CodeHint" xml:space="preserve">
+    <value>Den Code zeigt die Web-Anwendung dort, wo das Drucken eingerichtet wird.</value>
+  </data>
+  <data name="Print_Unpair" xml:space="preserve">
+    <value>Kopplung aufheben?</value>
+  </data>
+  <data name="Print_UnpairText" xml:space="preserve">
+    <value>Noch nicht begonnene Aufträge werden nicht gedruckt.</value>
+  </data>
+  <data name="Print_UnpairAction" xml:space="preserve">
+    <value>Entkoppeln</value>
+  </data>
+  <data name="Print_NotInformed" xml:space="preserve">
+    <value>Der Server war nicht erreichbar.</value>
+  </data>
+  <data name="Print_NotInformedText" xml:space="preserve">
+    <value>Auf diesem Rechner ist die Kopplung aufgehoben. Bitte das Gerät auch in der Web-Anwendung entfernen.</value>
+  </data>
+  <data name="Print_ChangeServer" xml:space="preserve">
+    <value>Kopplung aufheben und Server wechseln?</value>
+  </data>
+  <data name="Print_ChangeServerText" xml:space="preserve">
+    <value>Die Kopplung gilt nur für den bisherigen Server. Noch nicht begonnene Aufträge werden nicht gedruckt.</value>
+  </data>
+  <data name="Print_Reconnect" xml:space="preserve">
+    <value>Neu verbinden</value>
+  </data>
+  <data name="Print_Who" xml:space="preserve">
+    <value>Wer darf auf diesen Druckern drucken?</value>
+  </data>
+  <data name="Print_NoPrinter" xml:space="preserve">
+    <value>Auf diesem Rechner ist kein Drucker eingerichtet.</value>
+  </data>
+  <data name="Print_SharingFor" xml:space="preserve">
+    <value>Freigabe für {0}</value>
+  </data>
+  <data name="Print_Jobs" xml:space="preserve">
+    <value>Druckaufträge</value>
+  </data>
+  <data name="Column_Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Column_Job" xml:space="preserve">
+    <value>Auftrag</value>
+  </data>
+  <data name="Column_Printer" xml:space="preserve">
+    <value>Drucker</value>
+  </data>
+  <data name="Column_Sharing" xml:space="preserve">
+    <value>Freigabe</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Print_NotStored" xml:space="preserve">
+    <value>Die Freigabe lässt sich nicht speichern.</value>
+  </data>
+</root>

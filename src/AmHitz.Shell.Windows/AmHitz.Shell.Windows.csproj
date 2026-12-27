@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows10.0.19041.0;net11.0-windows10.0.19041.0</TargetFrameworks>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Description>Desktop window around a web application for Windows, with WebView2 and printing.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" />
+    <ProjectReference Include="..\AmHitz.Client.Windows\AmHitz.Client.Windows.csproj" />
+    <ProjectReference Include="..\AmHitz.Shell\AmHitz.Shell.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Windows.Tests" />
+  </ItemGroup>
+
+</Project>

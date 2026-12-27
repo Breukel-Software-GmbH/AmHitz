@@ -13,6 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="AmHitz.Tests" />
     <InternalsVisibleTo Include="AmHitz.Client.Windows.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Shell.Windows.Tests" />
   </ItemGroup>
 
 </Project>
