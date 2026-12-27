@@ -1,19 +1,16 @@
 ﻿using System.Text.Json;
 using AmHitz.Client;
+using AmHitz.Client.Terminal;
 
-namespace AmHitz.Terminal;
+namespace AmHitz.PrintProgram;
 
 /// <summary>
-/// Settings for a delivered client: the optional file <c>amhitz.json</c> next to the program, and environment variables,
-/// which take precedence.
+/// Settings for a delivered client: the optional file <c>amhitz.json</c> next to the program.
 /// </summary>
 public sealed record Configuration(
     string? Server = null, string? AppName = null, string? AppId = null, bool AllowHttp = false, string? DataDirectory = null)
 {
     public const string FileName = "amhitz.json";
-    public const string ServerVariable = "AMHITZ_SERVER";
-    public const string CodeVariable = "AMHITZ_CODE";
-    public const string DataVariable = "AMHITZ_DATA";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -22,7 +19,7 @@ public sealed record Configuration(
     };
 
     /// <exception cref="FormatException">With a message for the user.</exception>
-    public static ClientOptions Load(string directory, Func<string, string?> environment)
+    public static ClientOptions Load(string directory)
     {
         var path = Path.Combine(directory, FileName);
         Configuration file;
@@ -36,8 +33,7 @@ public sealed record Configuration(
         }
 
         Uri? server = null;
-        var address = NotEmpty(environment(ServerVariable)) ?? NotEmpty(file.Server);
-        if (address is not null && !ServerAddress.TryParse(address, out server))
+        if (NotEmpty(file.Server) is { } address && !ServerAddress.TryParse(address, out server))
             throw new FormatException(ConsoleText.Get("InvalidServer", address));
 
         return new ClientOptions
@@ -46,7 +42,7 @@ public sealed record Configuration(
             AppName = NotEmpty(file.AppName) ?? "AmHitz Print Client",
             Server = server,
             AllowHttp = file.AllowHttp,
-            DataDirectory = NotEmpty(environment(DataVariable)) ?? NotEmpty(file.DataDirectory),
+            DataDirectory = NotEmpty(file.DataDirectory),
         };
     }
 

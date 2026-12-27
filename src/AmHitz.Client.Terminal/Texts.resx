@@ -13,176 +13,175 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Pair_Title" xml:space="preserve">
-    <value>Koppeln: {0}</value>
+    <value>Pair: {0}</value>
   </data>
   <data name="Pair_Hint" xml:space="preserve">
-    <value>Den Kopplungscode zeigt die Web-Anwendung dort, wo das Drucken eingerichtet wird. Er gilt nur einmal und nur wenige Minuten.</value>
+    <value>The web application shows the pairing code where printing is set up. It works once and only for a few minutes.</value>
   </data>
   <data name="Pair_Cancel" xml:space="preserve">
-    <value>Ein leerer Code bricht ab.</value>
+    <value>An empty code cancels.</value>
   </data>
   <data name="Pair_Server" xml:space="preserve">
-    <value>Adresse des Servers:</value>
+    <value>Address of the server:</value>
   </data>
   <data name="Pair_InvalidServer" xml:space="preserve">
-    <value>Bitte eine Adresse wie https://app.example.com eingeben.</value>
+    <value>Please enter an address such as https://app.example.com.</value>
   </data>
   <data name="Pair_NotEncrypted" xml:space="preserve">
-    <value>Die Verbindung zu {0} ist nicht verschlüsselt. Gerätetoken und Druckdateien sind im Netzwerk mitlesbar.</value>
+    <value>The connection to {0} is not encrypted. Device token and print files can be read in the network.</value>
   </data>
   <data name="Pair_ConnectAnyway" xml:space="preserve">
-    <value>Trotzdem verbinden?</value>
+    <value>Connect anyway?</value>
   </data>
   <data name="Pair_Code" xml:space="preserve">
-    <value>Kopplungscode:</value>
+    <value>Pairing code:</value>
   </data>
   <data name="Pair_Done" xml:space="preserve">
-    <value>Gekoppelt als {0} ({1}).</value>
+    <value>Paired as {0} ({1}).</value>
   </data>
   <data name="Share_NoPrinters" xml:space="preserve">
-    <value>Auf diesem Rechner ist kein Drucker eingerichtet.</value>
+    <value>No printer is set up on this computer.</value>
   </data>
   <data name="Share_Title" xml:space="preserve">
-    <value>Drucker freigeben.</value>
+    <value>Share printers.</value>
   </data>
   <data name="Share_Keys" xml:space="preserve">
-    <value>Pfeiltasten und Eingabe, Esc für zurück</value>
+    <value>Arrow keys and Enter, Esc to go back</value>
   </data>
   <data name="Share_More" xml:space="preserve">
-    <value>Weitere mit den Pfeiltasten</value>
+    <value>More with the arrow keys</value>
   </data>
   <data name="Share_Done" xml:space="preserve">
-    <value>Fertig</value>
+    <value>Done</value>
   </data>
   <data name="Share_Who" xml:space="preserve">
-    <value>Wer darf auf {0} drucken?</value>
+    <value>Who may print on {0}?</value>
   </data>
   <data name="Unpair_Question" xml:space="preserve">
-    <value>Kopplung aufheben? Noch nicht begonnene Aufträge werden nicht gedruckt.</value>
+    <value>Remove the pairing? Jobs that have not been started will not be printed.</value>
   </data>
   <data name="Unpair_NotInformed" xml:space="preserve">
-    <value>Der Server war nicht erreichbar. Bitte das Gerät auch in der Web-Anwendung entfernen.</value>
+    <value>The server could not be reached. Please remove the device in the web application as well.</value>
   </data>
   <data name="Head_Connection" xml:space="preserve">
-    <value>Verbindung</value>
+    <value>Connection</value>
   </data>
   <data name="Head_Server" xml:space="preserve">
     <value>Server</value>
   </data>
   <data name="Head_PairedAs" xml:space="preserve">
-    <value>Gekoppelt als</value>
+    <value>Paired as</value>
   </data>
   <data name="Head_LastContact" xml:space="preserve">
-    <value>Letzter Kontakt</value>
+    <value>Last contact</value>
   </data>
   <data name="Head_Shared" xml:space="preserve">
-    <value>Freigegeben</value>
+    <value>Shared</value>
   </data>
   <data name="Head_NoPrinter" xml:space="preserve">
-    <value>kein Drucker</value>
+    <value>no printer</value>
   </data>
   <data name="Jobs_Latest" xml:space="preserve">
-    <value>Letzte Aufträge</value>
+    <value>Latest jobs</value>
   </data>
   <data name="Jobs_LatestOpen" xml:space="preserve">
-    <value>Letzte Aufträge, {0} offen</value>
+    <value>Latest jobs, {0} open</value>
   </data>
   <data name="Jobs_History" xml:space="preserve">
-    <value>Auftragsverlauf</value>
+    <value>Job history</value>
   </data>
   <data name="Jobs_None" xml:space="preserve">
-    <value>Noch keine Aufträge</value>
+    <value>No jobs yet</value>
   </data>
   <data name="Column_Time" xml:space="preserve">
-    <value>Zeit</value>
+    <value>Time</value>
   </data>
   <data name="Column_Job" xml:space="preserve">
-    <value>Auftrag</value>
+    <value>Job</value>
   </data>
   <data name="Column_Printer" xml:space="preserve">
-    <value>Drucker</value>
+    <value>Printer</value>
   </data>
   <data name="Column_Status" xml:space="preserve">
     <value>Status</value>
   </data>
   <data name="ReceiptPending" xml:space="preserve">
-    <value>Rückmeldung an den Server steht aus</value>
+    <value>receipt to the server pending</value>
   </data>
   <data name="RetryIn" xml:space="preserve">
-    <value>nächster Versuch nach {0} s</value>
+    <value>next attempt after {0} s</value>
   </data>
   <data name="Key_Printers" xml:space="preserve">
-    <value>D</value>
+    <value>S</value>
   </data>
   <data name="Key_History" xml:space="preserve">
-    <value>V</value>
+    <value>H</value>
   </data>
   <data name="Key_Reconnect" xml:space="preserve">
-    <value>N</value>
+    <value>R</value>
   </data>
   <data name="Key_Pair" xml:space="preserve">
-    <value>K</value>
+    <value>P</value>
   </data>
   <data name="Key_Unpair" xml:space="preserve">
-    <value>E</value>
+    <value>U</value>
   </data>
   <data name="Key_Quit" xml:space="preserve">
-    <value>B</value>
+    <value>Q</value>
   </data>
   <data name="Key_Yes" xml:space="preserve">
-    <value>j</value>
+    <value>y</value>
   </data>
   <data name="Key_No" xml:space="preserve">
     <value>n</value>
   </data>
   <data name="Command_Printers" xml:space="preserve">
-    <value>Drucker freigeben</value>
+    <value>Share printers</value>
   </data>
   <data name="Command_History" xml:space="preserve">
-    <value>Verlauf</value>
+    <value>History</value>
   </data>
   <data name="Command_Reconnect" xml:space="preserve">
-    <value>Neu verbinden</value>
+    <value>Reconnect</value>
   </data>
   <data name="Command_Pair" xml:space="preserve">
-    <value>Koppeln</value>
+    <value>Pair</value>
   </data>
   <data name="Command_Unpair" xml:space="preserve">
-    <value>Entkoppeln</value>
+    <value>Unpair</value>
   </data>
   <data name="Command_Quit" xml:space="preserve">
-    <value>Beenden</value>
+    <value>Quit</value>
   </data>
   <data name="Confirm_Invalid" xml:space="preserve">
-    <value>Bitte j oder n eingeben.</value>
+    <value>Please enter y or n.</value>
   </data>
   <data name="AnyKey" xml:space="preserve">
-    <value>Weiter mit einer beliebigen Taste</value>
+    <value>Press any key to continue</value>
   </data>
   <data name="JobLine" xml:space="preserve">
-    <value>{0} auf {1}: {2}</value>
+    <value>{0} on {1}: {2}</value>
   </data>
   <data name="FinishingHandover" xml:space="preserve">
-    <value>Die laufende Übergabe an den Drucker wird noch abgeschlossen.</value>
+    <value>The running handover to the printer is still being completed.</value>
   </data>
   <data name="DataDirectoryUnusable" xml:space="preserve">
-    <value>Das Datenverzeichnis ist nicht benutzbar: {0}</value>
+    <value>The data folder cannot be used: {0}</value>
   </data>
   <data name="InvalidConfiguration" xml:space="preserve">
-    <value>{0} ist nicht lesbar: {1}</value>
+    <value>{0} cannot be read: {1}</value>
   </data>
   <data name="InvalidServer" xml:space="preserve">
-    <value>„{0}“ ist keine gültige Adresse eines Servers.</value>
+    <value>"{0}" is not a valid address of a server.</value>
   </data>
   <data name="ServerMissing" xml:space="preserve">
-    <value>{0} muss die Adresse des Servers enthalten.</value>
+    <value>{0} must contain the address of the server.</value>
   </data>
   <data name="Help" xml:space="preserve">
-    <value>Druckclient von AmHitz. Start ohne Argumente; Adresse und Kopplungscode werden abgefragt.
-Umgebungsvariablen:
-  {0}   Adresse des Servers
-  {1}     Kopplungscode, nur beim ersten Start
-  {2}     abweichendes Datenverzeichnis
-Die optionale Datei {3} neben dem Programm enthält feste Einstellungen.</value>
+    <value>{3}. Start without arguments; address and pairing code are asked for.
+Environment variables:
+  {0}   address of the server
+  {1}     pairing code, only for the first start
+  {2}     other data folder</value>
   </data>
 </root>

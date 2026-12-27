@@ -174,7 +174,12 @@ public sealed class PrintClient : IDisposable
 
 ### Console program
 
-Settings come from, in this order: environment (`AMHITZ_SERVER`, `AMHITZ_CODE`, `AMHITZ_DATA`), the optional file `amhitz.json` next to the executable, saved settings, input by the user.
+```csharp
+// AmHitz.Client.Terminal: Program.cs of the application's own small project
+return await TerminalClient.RunAsync(args, options, new WindowsPrintOutput(), new DpapiTokenProtector());
+```
+
+Settings come from, in this order: environment (`AMHITZ_SERVER`, `AMHITZ_CODE`, `AMHITZ_DATA`), `ClientOptions`, saved settings, input by the user. The program `amhitz-print` fills the options from the optional file `amhitz.json` next to the executable.
 
 ## Shell
 

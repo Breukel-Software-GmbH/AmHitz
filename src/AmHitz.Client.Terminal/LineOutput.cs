@@ -1,12 +1,11 @@
 ﻿using System.Globalization;
-using AmHitz.Client;
 
-namespace AmHitz.Terminal;
+namespace AmHitz.Client.Terminal;
 
 /// <summary>Without an interactive console, for example with redirected output: one line for each change.</summary>
 internal static class LineOutput
 {
-    public static async Task RunAsync(TextWriter output, Client.PrintClient client, CancellationToken ct)
+    public static async Task RunAsync(TextWriter output, PrintClient client, CancellationToken ct)
     {
         (ConnectionStatus, string?)? connection = null;
         var known = client.Jobs.ToDictionary(j => j.Id);

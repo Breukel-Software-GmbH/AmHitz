@@ -26,7 +26,9 @@ flowchart LR
   Shell --> Client
   ShellOs[Shell.Windows / .Mac] --> Shell
   ShellOs --> ClientOs
-  Console([Console program]) --> ClientOs
+  Terminal[Client.Terminal] --> Client
+  Console([Console program]) --> Terminal
+  Console --> ClientOs
 ```
 
 | Package | Content | Dependencies outside .NET |
@@ -37,6 +39,7 @@ flowchart LR
 | `AmHitz.Client` | Polling, job flow, local store, origin boundary | none |
 | `AmHitz.Client.Windows` | Print output, token protection with DPAPI | System.Drawing.Common, ProtectedData |
 | `AmHitz.Client.Mac` | Print output through CUPS and PDFKit, token protection with the keychain | none |
+| `AmHitz.Client.Terminal` | Console interface of the print client | Spectre.Console |
 | `AmHitz.Shell` | Bridge, module interface, platform-neutral part of the print module | none |
 | `AmHitz.Shell.Windows` | Window with WebView2, print window | WebView2 |
 | `AmHitz.Shell.Mac` | Window with WKWebView, print window | none |
@@ -45,7 +48,7 @@ Three details:
 
 - **The print module lives in the shell packages, not in the main window.** `AmHitz.Shell` references `AmHitz.Client` for it. Separate printing packages would add three packages and only save a scan-only application a small library. A test checks that window code never references the print module.
 - **Scanning becomes a package of its own**, because its candidate library is LGPL.
-- **The console program is a program, not a package.** It reads an optional file next to the executable for name, server address and data directory. An application can ship it under its own name without compiling anything.
+- **The console interface is a package, `AmHitz.Client.Terminal`.** An application ships it as a program under its own name and icon, with a few lines of code. The program `amhitz-print` in this repository does the same and reads an optional file next to the executable for name, server address and data directory.
 
 Repository layout: `src/` for the packages, `apps/AmHitz.PrintClient` for the console program, `samples/` for the sample application and its two shells, `tests/`, `scripts/`, `docs/`.
 

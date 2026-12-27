@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AmHitz.Client.Mac/AmHitz.Client.Mac.csproj" />
+    <Project Path="src/AmHitz.Client.Terminal/AmHitz.Client.Terminal.csproj" />
     <Project Path="src/AmHitz.Client.Windows/AmHitz.Client.Windows.csproj" />
     <Project Path="src/AmHitz.Client/AmHitz.Client.csproj" />
     <Project Path="src/AmHitz.Contracts/AmHitz.Contracts.csproj" />

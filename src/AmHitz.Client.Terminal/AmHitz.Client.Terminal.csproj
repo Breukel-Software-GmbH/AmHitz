@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Console interface for the print client of AmHitz, for a program under the name of the application.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+    <ProjectReference Include="..\AmHitz.Client\AmHitz.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="amhitz-print" />
+    <InternalsVisibleTo Include="AmHitz.Tests" />
+  </ItemGroup>
+
+</Project>

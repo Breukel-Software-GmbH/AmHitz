@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using AmHitz.Client;
-using AmHitz.Terminal;
+using AmHitz.Client.Terminal;
+using AmHitz.PrintProgram;
 using Spectre.Console;
 using Spectre.Console.Testing;
 
@@ -159,17 +160,17 @@ public sealed class ConsoleTests(TestApp app) : IClassFixture<TestApp>
         var folder = Directory.CreateTempSubdirectory("amhitz-config-");
         try
         {
-            Assert.Null(Configuration.Load(folder.FullName, _ => null).Server);
+            Assert.Null(Configuration.Load(folder.FullName).Server);
             var file = Path.Combine(folder.FullName, Configuration.FileName);
             File.WriteAllText(file, """{ "server": "app.example.com", "appName": "Example", "allowHttp": true } // comment""");
-            var options = Configuration.Load(folder.FullName, _ => null);
+            var options = Configuration.Load(folder.FullName);
             Assert.Equal(("https://app.example.com/", "Example", true), (options.Server!.ToString(), options.AppName, options.AllowHttp));
 
-            options = Configuration.Load(folder.FullName, name => name == Configuration.ServerVariable ? "https://other.example.com" : null);
+            options = TerminalClient.ApplyEnvironment(options, name => name == TerminalClient.ServerVariable ? "https://other.example.com" : null);
             Assert.Equal("https://other.example.com/", options.Server!.ToString());
-            Assert.Throws<FormatException>(() => Configuration.Load(folder.FullName, name => name == Configuration.ServerVariable ? "ftp://x" : null));
+            Assert.Throws<FormatException>(() => TerminalClient.ApplyEnvironment(options, name => name == TerminalClient.ServerVariable ? "ftp://x" : null));
             File.WriteAllText(file, "{");
-            Assert.Contains(file, Assert.Throws<FormatException>(() => Configuration.Load(folder.FullName, _ => null)).Message);
+            Assert.Contains(file, Assert.Throws<FormatException>(() => Configuration.Load(folder.FullName)).Message);
         }
         finally
         {

@@ -1,23 +1,22 @@
 ﻿using System.Globalization;
-using AmHitz.Client;
 using Spectre.Console;
 using Spectre.Console.Rendering;
-using static AmHitz.Terminal.ConsoleText;
+using static AmHitz.Client.Terminal.ConsoleText;
 
-namespace AmHitz.Terminal;
+namespace AmHitz.Client.Terminal;
 
 /// <summary>Operation in the console. The client keeps working meanwhile, even while a question is open.</summary>
-public sealed class ConsoleInterface : IDisposable
+internal sealed class ConsoleInterface : IDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(200);
     private static readonly PrinterSharing[] Sharings = [PrinterSharing.None, PrinterSharing.Owner, PrinterSharing.Group];
 
     private readonly IAnsiConsole _console;
-    private readonly Client.PrintClient _client;
+    private readonly PrintClient _client;
     private readonly ClientOptions _options;
     private int _changes;
 
-    public ConsoleInterface(IAnsiConsole console, Client.PrintClient client, ClientOptions options)
+    public ConsoleInterface(IAnsiConsole console, PrintClient client, ClientOptions options)
     {
         _console = console;
         _client = client;

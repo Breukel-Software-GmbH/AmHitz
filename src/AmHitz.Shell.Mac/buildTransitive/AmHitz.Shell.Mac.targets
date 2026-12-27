@@ -50,6 +50,15 @@
     </PropertyGroup>
     <XmlPoke XmlInputPath="$(_AmHitzBundle)/Contents/Info.plist" Query="/plist/dict" Value="$(_AmHitzEntries)" />
 
+    <!-- The system shows these texts when it asks the user for a permission. -->
+    <ItemGroup>
+      <_AmHitzGerman Include="&quot;NSLocalNetworkUsageDescription&quot; = &quot;$(AmHitzBundleName) verbindet sich mit dem Server in Ihrem Netzwerk.&quot;%3B" />
+      <_AmHitzGerman Include="&quot;NSDownloadsFolderUsageDescription&quot; = &quot;$(AmHitzBundleName) legt heruntergeladene Dateien im Ordner „Downloads“ ab.&quot;%3B" />
+      <_AmHitzGermanOutput Include="@(_AmHitzLanguage)" Condition="'%(Identity)' == 'de'" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_AmHitzBundle)/Contents/Resources/de.lproj/InfoPlist.strings" Encoding="utf-8" Overwrite="true"
+                      Lines="@(_AmHitzGerman)" Condition="'@(_AmHitzGermanOutput)' != ''" />
+
     <Exec Command="codesign --force --sign &quot;$(AmHitzBundleSign)&quot; &quot;$(_AmHitzBundle)&quot;" Condition="'$(AmHitzBundleSign)' != ''" />
     <Message Text="$(MSBuildProjectName) -> $(_AmHitzBundle)" Importance="high" />
   </Target>
