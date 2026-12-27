@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Without a platform the target is macOS. -->
+    <TargetFrameworks>net11.0-windows10.0.19041.0;net11.0</TargetFrameworks>
+    <IsWindowsTarget Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">true</IsWindowsTarget>
+    <SupportedOSPlatformVersion Condition="'$(IsWindowsTarget)' == 'true'">10.0.17763.0</SupportedOSPlatformVersion>
+    <AssemblyName>amhitz-print</AssemblyName>
+    <RootNamespace>AmHitz.Terminal</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AmHitz.Client\AmHitz.Client.csproj" />
+    <ProjectReference Include="..\..\src\AmHitz.Client.Windows\AmHitz.Client.Windows.csproj" Condition="'$(IsWindowsTarget)' == 'true'" />
+    <ProjectReference Include="..\..\src\AmHitz.Client.Mac\AmHitz.Client.Mac.csproj" Condition="'$(IsWindowsTarget)' != 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AmHitz.Tests" />
+  </ItemGroup>
+
+</Project>

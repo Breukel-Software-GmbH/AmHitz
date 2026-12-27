@@ -1,6 +1,6 @@
-﻿# Public API (draft)
+﻿# Public API
 
-Signatures show the intended shape. They have not been compiled; details may change during implementation.
+Server and client are built; the source code has the complete comments. The shell part is a draft and has not been compiled.
 
 ## Server
 
@@ -96,15 +96,15 @@ public interface IPrintDevices
 
 public interface IAmHitzMaintenance
 {
-    Task DeleteJobsAsync(string groupId, CancellationToken ct = default);    // keeps the devices
-    Task DeleteGroupAsync(string groupId, CancellationToken ct = default);   // jobs, devices and files
-    Task DeleteUserAsync(string userId, CancellationToken ct = default);
+    Task DeleteJobsAsync(DbContext context, string groupId, CancellationToken ct = default);    // keeps the devices
+    Task DeleteGroupAsync(DbContext context, string groupId, CancellationToken ct = default);   // jobs, devices and files
+    Task DeleteUserAsync(DbContext context, string userId, CancellationToken ct = default);   // devices; jobs stay as history
 }
 
-public interface IAmHitzEvents { event Action<string /* groupId */> Changed; }
+public interface IAmHitzEvents { event Action<string /* groupId */>? Changed; }
 ```
 
-Deletions take part in a running transaction of the host's `DbContext`. Files are removed only after the commit; whatever is left over is removed by the cleanup.
+Deletions run in the passed context and take part in its transaction. The cleanup removes the files once the deletion is committed.
 
 Refused operations throw `AmHitzException` with an `ErrorCode`, the same codes as in the [contract](print-contract.md).
 
@@ -115,6 +115,10 @@ public interface IPdfInspector
 {
     Task<PdfInspection> InspectAsync(string path, PdfLimits limits, CancellationToken ct);
 }
+
+public sealed record PdfLimits(TimeSpan Timeout, long MaxUnpackedBytes);
+
+public sealed record PdfInspection(int PageCount, ErrorCode? Error = null);
 ```
 
 Without an inspector, uploads are refused. Accepting unchecked files must be switched on explicitly with `AllowUninspectedUploads`.
@@ -130,6 +134,7 @@ public sealed record ClientOptions
 {
     public required string AppId { get; init; }        // for example "com.example.app"
     public required string AppName { get; init; }
+    public string AppVersion { get; init; }            // default: version of the program
     public string? DataDirectory { get; init; }        // default: local application data / AppId
     public Uri? Server { get; init; }                  // null: chosen by the user
     public bool AllowHttp { get; init; }               // only for a fixed address
@@ -138,7 +143,8 @@ public sealed record ClientOptions
 public interface IPrintOutput
 {
     IReadOnlyList<string> GetPrinters();
-    void Print(string printer, string title, byte[] pdf);   // returns when the system has accepted it
+    void Print(string printer, string title, byte[] pdf);   // returns when the system has accepted it;
+                                                            // PrintOutputException names the reason of a failure
 }
 
 public interface ITokenProtector
@@ -147,19 +153,24 @@ public interface ITokenProtector
     string Unprotect(string value);
 }
 
-public sealed class PrintClient : IAsyncDisposable
+public sealed class PrintClient : IDisposable
 {
     public PrintClient(ClientOptions options, IPrintOutput output, ITokenProtector protector);
     public PrintClientState State { get; }
+    public Pairing? Pairing { get; }
+    public Uri? LastServer { get; }
+    public IReadOnlyList<LocalJob> Jobs { get; }
     public event Action? Changed;
     public Task RunAsync(CancellationToken ct);
-    public Task PairAsync(string code, CancellationToken ct);
-    public Task UnpairAsync(CancellationToken ct);
+    public Task<Pairing> PairAsync(string code, Uri? server = null, bool allowHttp = false, CancellationToken ct = default);
+    public Task<bool> UnpairAsync(CancellationToken ct = default);   // false: the server could not be told
+    public void Wake();                                              // poll now
+    public IReadOnlyList<PrinterShare> GetPrinters();
     public void SetSharing(string printer, PrinterSharing sharing);
 }
 ```
 
-`AmHitz.Client.Windows` supplies `WindowsPrintOutput` and `DpapiTokenProtector`, `AmHitz.Client.Mac` supplies `CupsPrintOutput` and `KeychainTokenProtector`. A lock file prevents two programs from using the same data directory.
+`AmHitz.Client.Windows` supplies `WindowsPrintOutput` and `DpapiTokenProtector`, `AmHitz.Client.Mac` supplies `MacPrintOutput` and `KeychainTokenProtector`. A lock file prevents two programs from using the same data directory.
 
 ### Console program
 
@@ -216,4 +227,4 @@ public interface IShellHost
 
 ## Texts
 
-Every package with visible texts has English resources and a German translation. The language follows the operating system for programs and `CurrentUICulture` for the server. A host can replace texts by registering its own `IStringLocalizer`.
+Every package with visible texts has English resources and a German translation. The language follows the operating system for programs and `CurrentUICulture` for the server. `AmHitzText.Describe` gives the text for every error code, status and reason; an application that wants other words translates the codes itself.

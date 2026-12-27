@@ -1,0 +1,192 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Error_InvalidRequest" xml:space="preserve">
+    <value>The request is invalid.</value>
+  </data>
+  <data name="Error_ContractUnsupported" xml:space="preserve">
+    <value>Server and print client do not fit together. Please update the print client.</value>
+  </data>
+  <data name="Error_RequestHeaderMissing" xml:space="preserve">
+    <value>The header X-AmHitz-Request is missing.</value>
+  </data>
+  <data name="Error_ChecksumMismatch" xml:space="preserve">
+    <value>The checksum does not match. The file must be loaded again.</value>
+  </data>
+  <data name="Error_NoFile" xml:space="preserve">
+    <value>No file was sent.</value>
+  </data>
+  <data name="Error_NotPdf" xml:space="preserve">
+    <value>Only PDF files can be printed.</value>
+  </data>
+  <data name="Error_PdfUnreadable" xml:space="preserve">
+    <value>The file is not a readable PDF or it is damaged.</value>
+  </data>
+  <data name="Error_PdfEncrypted" xml:space="preserve">
+    <value>Encrypted or password-protected PDF files cannot be printed.</value>
+  </data>
+  <data name="Error_PdfEmpty" xml:space="preserve">
+    <value>The PDF contains no pages.</value>
+  </data>
+  <data name="Error_PdfTooManyPages" xml:space="preserve">
+    <value>The PDF has too many pages.</value>
+  </data>
+  <data name="Error_PdfTooCompressed" xml:space="preserve">
+    <value>The PDF is compressed in an unusual way and is not accepted.</value>
+  </data>
+  <data name="Error_PdfCheckTimedOut" xml:space="preserve">
+    <value>The PDF could not be checked in the time allowed.</value>
+  </data>
+  <data name="Error_UploadsDisabled" xml:space="preserve">
+    <value>This server does not accept files for printing.</value>
+  </data>
+  <data name="Error_NotSignedIn" xml:space="preserve">
+    <value>Please sign in.</value>
+  </data>
+  <data name="Error_DeviceTokenInvalid" xml:space="preserve">
+    <value>The server refuses the device token: it has expired, was revoked, or the user is no longer active.</value>
+  </data>
+  <data name="Error_HttpsRequired" xml:space="preserve">
+    <value>Print clients must connect through HTTPS.</value>
+  </data>
+  <data name="Error_PairingCodeInvalid" xml:space="preserve">
+    <value>The pairing code is invalid or has expired.</value>
+  </data>
+  <data name="Error_UserInactive" xml:space="preserve">
+    <value>The user is no longer active.</value>
+  </data>
+  <data name="Error_PrinterUnavailable" xml:space="preserve">
+    <value>This printer is not available.</value>
+  </data>
+  <data name="Error_PrinterNotShared" xml:space="preserve">
+    <value>The printer is no longer shared.</value>
+  </data>
+  <data name="Error_DownloadTokenInvalid" xml:space="preserve">
+    <value>The download token is invalid, has expired or was already used.</value>
+  </data>
+  <data name="Error_JobNotFound" xml:space="preserve">
+    <value>The print job was not found.</value>
+  </data>
+  <data name="Error_DeviceNotFound" xml:space="preserve">
+    <value>The device was not found.</value>
+  </data>
+  <data name="Error_IdempotencyKeyInUse" xml:space="preserve">
+    <value>The idempotency key is already in use.</value>
+  </data>
+  <data name="Error_AlreadyStarted" xml:space="preserve">
+    <value>Printing has already been started. A second copy is not allowed.</value>
+  </data>
+  <data name="Error_NotStarted" xml:space="preserve">
+    <value>Printing has not been started.</value>
+  </data>
+  <data name="Error_AlreadyFinished" xml:space="preserve">
+    <value>The print job is already finished.</value>
+  </data>
+  <data name="Error_ReceiptMismatch" xml:space="preserve">
+    <value>The receipt does not match this print job.</value>
+  </data>
+  <data name="Error_ConcurrentChange" xml:space="preserve">
+    <value>The print job is being changed at the moment. Please try again.</value>
+  </data>
+  <data name="Error_JobExpired" xml:space="preserve">
+    <value>The print job has expired.</value>
+  </data>
+  <data name="Error_FileMissing" xml:space="preserve">
+    <value>The file is no longer on the server. Please print again.</value>
+  </data>
+  <data name="Error_OutcomeUnknown" xml:space="preserve">
+    <value>Printing was started but not confirmed in time.</value>
+  </data>
+  <data name="Error_FileTooLarge" xml:space="preserve">
+    <value>The file is too large.</value>
+  </data>
+  <data name="Error_WriteRefused" xml:space="preserve">
+    <value>This server is not accepting changes at the moment.</value>
+  </data>
+  <data name="Error_TooManyPairingAttempts" xml:space="preserve">
+    <value>Too many failed attempts. Please try again in a minute.</value>
+  </data>
+  <data name="Error_TooManyJobs" xml:space="preserve">
+    <value>Too many print jobs in a short time. Please try again in a minute.</value>
+  </data>
+  <data name="Error_TooManyWaitingJobs" xml:space="preserve">
+    <value>Too many jobs are already waiting for this device.</value>
+  </data>
+  <data name="Error_TooManyDownloads" xml:space="preserve">
+    <value>The print client could not load the file repeatedly.</value>
+  </data>
+  <data name="Error_StorageFull" xml:space="preserve">
+    <value>The storage for print files is full. Please try again later.</value>
+  </data>
+  <data name="Error_PdfCheckBusy" xml:space="preserve">
+    <value>Too many PDF files are being checked at the moment. Please try again.</value>
+  </data>
+  <data name="Status_Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Status_Accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Status_Started" xml:space="preserve">
+    <value>Handover in progress</value>
+  </data>
+  <data name="Status_HandedOver" xml:space="preserve">
+    <value>Handed over to the printer</value>
+  </data>
+  <data name="Status_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Status_Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Reason_Other" xml:space="preserve">
+    <value>The print client reports an error.</value>
+  </data>
+  <data name="Reason_OutcomeUnknown" xml:space="preserve">
+    <value>Outcome unknown: the handover to the printer was started but not confirmed. Please look at the printer before printing again.</value>
+  </data>
+  <data name="Reason_Interrupted" xml:space="preserve">
+    <value>Nothing was handed over: the print client was interrupted before. Please print again.</value>
+  </data>
+  <data name="Reason_PrinterNotShared" xml:space="preserve">
+    <value>The printer is not shared on that computer.</value>
+  </data>
+  <data name="Reason_PrinterMissing" xml:space="preserve">
+    <value>The printer is no longer set up on that computer.</value>
+  </data>
+  <data name="Reason_PrinterRejected" xml:space="preserve">
+    <value>The printer does not accept the job.</value>
+  </data>
+  <data name="Reason_FileUnreadable" xml:space="preserve">
+    <value>The computer cannot open the PDF file.</value>
+  </data>
+  <data name="Reason_FileMissing" xml:space="preserve">
+    <value>The file is no longer on the server. Please print again.</value>
+  </data>
+  <data name="Reason_TooManyDownloads" xml:space="preserve">
+    <value>The print client could not load the file repeatedly.</value>
+  </data>
+  <data name="Reason_DeviceRemoved" xml:space="preserve">
+    <value>The device is no longer paired.</value>
+  </data>
+  <data name="Sharing_None" xml:space="preserve">
+    <value>not shared</value>
+  </data>
+  <data name="Sharing_Owner" xml:space="preserve">
+    <value>only me</value>
+  </data>
+  <data name="Sharing_Group" xml:space="preserve">
+    <value>my whole group</value>
+  </data>
+</root>

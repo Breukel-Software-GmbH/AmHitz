@@ -1,9 +1,9 @@
 ﻿# Concept
 
-- **Status:** draft, waiting for approval
+- **Status:** approved; printing is built, the shell is not
 - **Date:** 2026-12-27
 
-Everything here is a proposal until it is approved. Section 9 lists the questions that need an answer.
+Section 9 lists the questions that are still open.
 
 ## 1. Goal
 
@@ -72,7 +72,7 @@ Applications use different key types: ASP.NET Core Identity uses strings by defa
 
 | Option | For | Against |
 |---|---|---|
-| **A. String in the API, converter to the column type (recommended)** | Fits every application. Tried with SQLite on EF Core 10 and 11: a string property reads and queries a GUID column. SQL Server is still to be tested. | EF Core rejects a foreign key from a string property to a GUID key. The host deletes jobs and devices through the package instead of by cascade. |
+| **A. String in the API, converter to the column type (chosen)** | Fits every application. Tested with SQLite and SQL Server on EF Core 10 and 11: a string property reads and queries a GUID column. | EF Core rejects a foreign key from a string property to a GUID key. The host deletes jobs and devices through the package instead of by cascade. |
 | B. GUID only | Foreign keys and cascade are possible | Excludes applications with string or number keys |
 | C. Generic key type | Fits everything, allows foreign keys | `TKey` spreads through the whole public API |
 
@@ -132,24 +132,19 @@ Both use English names, strings for enums, and codes instead of sentences for er
 | **Unsigned programs** trigger warnings on both systems. | Settled before publication. The keychain entry on the Mac may also depend on the signature; this is checked there. |
 | **The origin boundary is per host, not per path.** Another application on the same host can reach the bridge. | Documented. It still cannot read the token or pair without the user's confirmation. |
 | **Rate limit behind a proxy** sees only the proxy's address. | The host must configure forwarded headers. Documented with an example. |
-| **Microsoft.Data.Sqlite 11.0** may lose a write that returns values (dotnet/efcore#39947). | Reproduce it while building the server part and, if confirmed, protect the package's own writes. |
+| **Microsoft.Data.Sqlite 11.0** may lose a write that returns values (dotnet/efcore#39947). | Could not be reproduced. The package still writes inside explicit transactions. |
 | **Names.** `AmHitz` was free on NuGet and GitHub on 2026-12-27. | This is not a trademark search. |
 
 ## 9. Open questions
 
-**Before printing is built**
-
-1. **Key type:** string with converter (A), as recommended in section 4?
-2. **Frameworks:** .NET 10 and .NET 11, as proposed in section 3?
-3. **Contracts and API:** are the drafts approved, especially paths and names? They are cheap to change now and expensive later.
-
 **Before the shell is built**
 
-4. Is Apple silicon with macOS 15 or later enough?
+1. Is Apple silicon with macOS 15 or later enough?
 
 **Before publication**
 
-5. Which author address should published commits carry?
+2. Which author address should published commits carry?
+3. Programs for Windows contain `Microsoft.Windows.SDK.NET.dll`. Its license is the Windows SDK license, not one of the allowed ones. Is that acceptable for shipped programs? The packages do not contain the file.
 
 ## 10. Roadmap
 
@@ -162,7 +157,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 
 ## 11. Third-party licenses
 
-`THIRD-PARTY-NOTICES` is created together with the first dependency. Planned:
+[THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES) contains the texts for everything that is shipped. Overview, including the planned shell:
 
 | Component | License | Used in |
 |---|---|---|
@@ -171,6 +166,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 | WebView2 | BSD 3-clause text | `AmHitz.Shell.Windows` |
 | SQLitePCLRaw | Apache-2.0 | sample application |
 | Spectre.Console | MIT | console program |
+| Windows SDK projection (`Microsoft.Windows.SDK.NET.dll`), C#/WinRT | Windows SDK license, MIT | programs for Windows |
 | xUnit v3, Microsoft.NET.Test.Sdk, Mvc.Testing | Apache-2.0, MIT | tests only |
 
 The WebView2 license covers the SDK. The WebView2 runtime is part of Windows or is installed by the user; AmHitz does not ship it.

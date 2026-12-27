@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Connection_NotPaired" xml:space="preserve">
+    <value>Not paired</value>
+  </data>
+  <data name="Connection_Connecting" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="Connection_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Connection_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="Connection_UpdateRequired" xml:space="preserve">
+    <value>Update required</value>
+  </data>
+  <data name="Job_Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Job_Downloaded" xml:space="preserve">
+    <value>Downloaded</value>
+  </data>
+  <data name="Job_HandingOver" xml:space="preserve">
+    <value>Handover in progress</value>
+  </data>
+  <data name="Job_HandedOver" xml:space="preserve">
+    <value>Handed over to the printer</value>
+  </data>
+  <data name="Job_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="AlreadyRunning" xml:space="preserve">
+    <value>The print client is already running for this user.</value>
+  </data>
+  <data name="StoppedAfterPage" xml:space="preserve">
+    <value>stopped after page {0} of {1}</value>
+  </data>
+  <data name="EndedOnServer" xml:space="preserve">
+    <value>The job ended on the server before it was handed over.</value>
+  </data>
+  <data name="TokenUnreadable" xml:space="preserve">
+    <value>The stored device token cannot be read ({0}). Please restart the print client or pair again.</value>
+  </data>
+  <data name="TokenNotStored" xml:space="preserve">
+    <value>The device token cannot be stored securely on this computer: {0}</value>
+  </data>
+  <data name="Error_NotEncrypted" xml:space="preserve">
+    <value>The connection to this server is not encrypted.</value>
+  </data>
+  <data name="Error_Timeout" xml:space="preserve">
+    <value>The server does not answer in time.</value>
+  </data>
+  <data name="Error_Certificate" xml:space="preserve">
+    <value>The certificate of the server is not accepted on this computer.</value>
+  </data>
+  <data name="Error_Unreachable" xml:space="preserve">
+    <value>The server cannot be reached.</value>
+  </data>
+  <data name="Error_OtherServer" xml:space="preserve">
+    <value>No server with printing answers at this address.</value>
+  </data>
+  <data name="Error_Status" xml:space="preserve">
+    <value>The server answers with code {0}.</value>
+  </data>
+  <data name="Error_FileSize" xml:space="preserve">
+    <value>The print file has an invalid size.</value>
+  </data>
+  <data name="Error_FileChanged" xml:space="preserve">
+    <value>The print file was transferred incompletely or changed.</value>
+  </data>
+  <data name="KeyMissing" xml:space="preserve">
+    <value>the key is missing from the keychain</value>
+  </data>
+  <data name="ProtectedDataIncomplete" xml:space="preserve">
+    <value>the protected data is incomplete</value>
+  </data>
+</root>

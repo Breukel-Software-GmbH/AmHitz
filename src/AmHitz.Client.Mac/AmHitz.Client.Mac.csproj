@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Calls the libraries of macOS directly, so the package can be built on every system. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Print output and token protection for AmHitz.Client on macOS.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AmHitz.Client\AmHitz.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AmHitz.Client.Mac.Tests" />
+  </ItemGroup>
+
+</Project>

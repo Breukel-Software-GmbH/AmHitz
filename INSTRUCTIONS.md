@@ -38,6 +38,19 @@ A change that touches one of these points needs a test that fails without it.
 - Migrations belong to the host application. The packages contain none.
 - Tests never print on paper. On Windows they use "Microsoft Print to PDF" with an output file.
 
+## Tests
+
+```powershell
+dotnet test tests/AmHitz.Tests
+dotnet test tests/AmHitz.Client.Windows.Tests
+dotnet test tests/AmHitz.Client.Mac.Tests
+```
+
+- The Windows tests need the printer "Microsoft Print to PDF". Do not run them twice at the same time: both runs would share one printer queue.
+- The Mac tests are skipped on other systems. The keychain tests need a signed-in session and are skipped over SSH.
+- `AMHITZ_TEST_SQLSERVER` holds a connection string without a database. The test creates its own database and deletes it. Without the variable it is skipped.
+- `AMHITZ_TEST_QUEUE` names a print queue on the Mac. The test stops the queue, checks what has arrived and cancels it, so nothing is printed.
+
 ## Documentation
 
 - `docs/README.md` is the index. Folders: `plans`, `explanation` (with `decisions`), `tutorials`, `how-to`, `reference`, `history`. Create a folder when its first document exists.

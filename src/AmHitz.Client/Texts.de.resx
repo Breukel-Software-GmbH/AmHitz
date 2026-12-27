@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Connection_NotPaired" xml:space="preserve">
+    <value>Nicht gekoppelt</value>
+  </data>
+  <data name="Connection_Connecting" xml:space="preserve">
+    <value>Verbindet</value>
+  </data>
+  <data name="Connection_Connected" xml:space="preserve">
+    <value>Verbunden</value>
+  </data>
+  <data name="Connection_Disconnected" xml:space="preserve">
+    <value>Getrennt</value>
+  </data>
+  <data name="Connection_UpdateRequired" xml:space="preserve">
+    <value>Aktualisierung nötig</value>
+  </data>
+  <data name="Job_Received" xml:space="preserve">
+    <value>Empfangen</value>
+  </data>
+  <data name="Job_Downloaded" xml:space="preserve">
+    <value>Heruntergeladen</value>
+  </data>
+  <data name="Job_HandingOver" xml:space="preserve">
+    <value>Übergabe läuft</value>
+  </data>
+  <data name="Job_HandedOver" xml:space="preserve">
+    <value>An den Drucker übergeben</value>
+  </data>
+  <data name="Job_Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="AlreadyRunning" xml:space="preserve">
+    <value>Der Druckclient läuft bereits für diesen Benutzer.</value>
+  </data>
+  <data name="StoppedAfterPage" xml:space="preserve">
+    <value>abgebrochen nach Seite {0} von {1}</value>
+  </data>
+  <data name="EndedOnServer" xml:space="preserve">
+    <value>Der Auftrag wurde auf dem Server beendet, bevor er übergeben wurde.</value>
+  </data>
+  <data name="TokenUnreadable" xml:space="preserve">
+    <value>Das gespeicherte Gerätetoken ist nicht lesbar ({0}). Bitte den Druckclient neu starten oder neu koppeln.</value>
+  </data>
+  <data name="TokenNotStored" xml:space="preserve">
+    <value>Das Gerätetoken lässt sich auf diesem Rechner nicht geschützt ablegen: {0}</value>
+  </data>
+  <data name="Error_NotEncrypted" xml:space="preserve">
+    <value>Die Verbindung zu diesem Server ist nicht verschlüsselt.</value>
+  </data>
+  <data name="Error_Timeout" xml:space="preserve">
+    <value>Der Server antwortet nicht rechtzeitig.</value>
+  </data>
+  <data name="Error_Certificate" xml:space="preserve">
+    <value>Das Zertifikat des Servers wird auf diesem Rechner nicht anerkannt.</value>
+  </data>
+  <data name="Error_Unreachable" xml:space="preserve">
+    <value>Der Server ist nicht erreichbar.</value>
+  </data>
+  <data name="Error_OtherServer" xml:space="preserve">
+    <value>Unter dieser Adresse antwortet kein Server mit Druckfunktion.</value>
+  </data>
+  <data name="Error_Status" xml:space="preserve">
+    <value>Der Server antwortet mit dem Code {0}.</value>
+  </data>
+  <data name="Error_FileSize" xml:space="preserve">
+    <value>Die Druckdatei hat eine unzulässige Größe.</value>
+  </data>
+  <data name="Error_FileChanged" xml:space="preserve">
+    <value>Die Druckdatei wurde unvollständig oder verändert übertragen.</value>
+  </data>
+  <data name="KeyMissing" xml:space="preserve">
+    <value>der Schlüssel fehlt im Schlüsselbund</value>
+  </data>
+  <data name="ProtectedDataIncomplete" xml:space="preserve">
+    <value>die geschützten Daten sind unvollständig</value>
+  </data>
+</root>

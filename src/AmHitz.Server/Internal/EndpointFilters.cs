@@ -1,0 +1,129 @@
+﻿using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace AmHitz.Server.Internal;
+
+/// <summary>Conditions of the endpoints and the translation of refusals into status code and body.</summary>
+internal static class EndpointFilters
+{
+    private const long MaxJsonBody = 256 * 1024;
+    private const string Bearer = "Bearer ";
+    private static readonly object DeviceIdKey = new();
+
+    public static Guid DeviceId(this HttpContext context) => (Guid)context.Items[DeviceIdKey]!;
+
+    /// <param name="withMessage">Adds a text for the user. Devices translate the code themselves.</param>
+    public static Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>> Errors(bool withMessage)
+        => async (invocation, next) =>
+        {
+            invocation.HttpContext.Response.Headers.CacheControl = "no-store";
+            try
+            {
+                return await next(invocation);
+            }
+            catch (AmHitzException ex)
+            {
+                return Error(ex.Code, ex.Detail);
+            }
+            catch (BadHttpRequestException ex)
+            {
+                return Error(ex.StatusCode == StatusCodes.Status413PayloadTooLarge ? ErrorCode.FileTooLarge : ErrorCode.InvalidRequest, null);
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException)
+            {
+                return Error(ErrorCode.InvalidRequest, null);
+            }
+
+            IResult Error(ErrorCode code, string? detail) => Results.Json(
+                new ErrorResponse(JsonNamingPolicy.CamelCase.ConvertName(code.ToString()), detail, withMessage ? AmHitzText.Describe(code) : null),
+                PrintContract.Json, statusCode: StatusCode(code));
+        };
+
+    /// <summary>
+    /// Devices send their token. That is why HTTPS is mandatory outside of development; behind a reverse proxy its
+    /// statement counts. Connections on the same computer are exempt.
+    /// </summary>
+    public static ValueTask<object?> RequireHttps(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var http = invocation.HttpContext;
+        var services = http.RequestServices;
+        var required = services.GetRequiredService<IOptions<AmHitzServerOptions>>().Value.RequireHttps
+            ?? !services.GetRequiredService<IHostEnvironment>().IsDevelopment();
+
+        // Behind a proxy on the same computer every connection comes from there; then only its statement counts.
+        var proxy = http.Request.Headers["X-Forwarded-Proto"].ToString().Split(',')[0].Trim();
+        var allowed = !required
+            || http.Request.IsHttps
+            || proxy.Equals("https", StringComparison.OrdinalIgnoreCase)
+            || proxy.Length == 0 && http.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address);
+        return allowed ? next(invocation) : throw new AmHitzException(ErrorCode.HttpsRequired);
+    }
+
+    public static ValueTask<object?> RequireContract(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+        => invocation.HttpContext.Request.Headers[PrintContract.VersionHeader].ToString() == $"{PrintContract.Version}"
+            ? next(invocation)
+            : throw new AmHitzException(ErrorCode.ContractUnsupported);
+
+    public static ValueTask<object?> LimitBody(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        SetBodyLimit(invocation.HttpContext, MaxJsonBody);
+        return next(invocation);
+    }
+
+    /// <summary>The device is determined only by its token; no endpoint accepts the id of another one.</summary>
+    public static async ValueTask<object?> RequireDevice(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var http = invocation.HttpContext;
+        var header = http.Request.Headers.Authorization.ToString();
+        if (!header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase)
+            || await http.RequestServices.GetRequiredService<DeviceService>()
+                .AuthenticateAsync(header[Bearer.Length..].Trim(), http.RequestAborted) is not { } deviceId)
+        {
+            http.Response.Headers.WWWAuthenticate = "Bearer";
+            throw new AmHitzException(ErrorCode.DeviceTokenInvalid);
+        }
+
+        http.Items[DeviceIdKey] = deviceId;
+        return await next(invocation);
+    }
+
+    /// <summary>
+    /// Requires an own header on changing calls. A foreign page cannot set it without CORS approval, so a forged form
+    /// triggers no print despite the sign-in cookie.
+    /// </summary>
+    public static ValueTask<object?> RequireRequestHeader(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var request = invocation.HttpContext.Request;
+        return HttpMethods.IsGet(request.Method) || request.Headers.ContainsKey(PrintContract.RequestHeader)
+            ? next(invocation)
+            : throw new AmHitzException(ErrorCode.RequestHeaderMissing);
+    }
+
+    public static void SetBodyLimit(HttpContext context, long bytes)
+    {
+        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+            limit.MaxRequestBodySize = bytes;
+    }
+
+    private static int StatusCode(ErrorCode code) => code switch
+    {
+        ErrorCode.NotSignedIn or ErrorCode.DeviceTokenInvalid => StatusCodes.Status401Unauthorized,
+        ErrorCode.HttpsRequired or ErrorCode.PairingCodeInvalid or ErrorCode.UserInactive or ErrorCode.PrinterUnavailable
+            or ErrorCode.PrinterNotShared or ErrorCode.DownloadTokenInvalid => StatusCodes.Status403Forbidden,
+        ErrorCode.JobNotFound or ErrorCode.DeviceNotFound => StatusCodes.Status404NotFound,
+        ErrorCode.IdempotencyKeyInUse or ErrorCode.AlreadyStarted or ErrorCode.NotStarted or ErrorCode.AlreadyFinished
+            or ErrorCode.ReceiptMismatch or ErrorCode.ConcurrentChange => StatusCodes.Status409Conflict,
+        ErrorCode.JobExpired or ErrorCode.FileMissing or ErrorCode.OutcomeUnknown => StatusCodes.Status410Gone,
+        ErrorCode.FileTooLarge => StatusCodes.Status413PayloadTooLarge,
+        ErrorCode.WriteRefused => StatusCodes.Status423Locked,
+        ErrorCode.TooManyPairingAttempts or ErrorCode.TooManyJobs or ErrorCode.TooManyWaitingJobs
+            or ErrorCode.TooManyDownloads => StatusCodes.Status429TooManyRequests,
+        ErrorCode.StorageFull or ErrorCode.PdfCheckBusy => StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status400BadRequest,
+    };
+}

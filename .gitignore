@@ -38,3 +38,4 @@ appsettings.*.local.json
 
 # Local agent settings
 .claude/settings.local.json
+samples/AmHitz.Sample.Web/data/

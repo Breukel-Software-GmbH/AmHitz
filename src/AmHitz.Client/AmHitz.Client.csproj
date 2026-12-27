@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Print client of AmHitz: polling, course of a job and local store, independent of the operating system.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AmHitz.Contracts\AmHitz.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AmHitz.Client.Mac" />
+    <InternalsVisibleTo Include="AmHitz.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Client.Windows.Tests" />
+  </ItemGroup>
+
+</Project>

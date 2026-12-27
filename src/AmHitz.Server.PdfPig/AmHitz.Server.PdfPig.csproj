@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Checks uploaded PDF files for AmHitz.Server with PdfPig.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="PdfPig" />
+    <ProjectReference Include="..\AmHitz.Server\AmHitz.Server.csproj" />
+  </ItemGroup>
+
+</Project>

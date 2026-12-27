@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>AmHitz</RootNamespace>
+    <Description>Data types and contract versions of AmHitz, without dependencies.</Description>
+  </PropertyGroup>
+
+</Project>

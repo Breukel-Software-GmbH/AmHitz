@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AmHitz sample</title>
+  <link rel="stylesheet" href="sample.css">
+</head>
+<body>
+  <header>
+    <h1>AmHitz sample</h1>
+    <label>Employee <select id="employee"></select></label>
+  </header>
+  <main id="content" hidden>
+    <p id="message" role="status"></p>
+    <section>
+      <h2>Print</h2>
+      <label>Printer <select id="target"></select></label>
+      <div class="actions">
+        <button id="document">Delivery note</button>
+        <button id="test-page">Test page</button>
+        <label class="button">PDF file… <input id="file" type="file" accept="application/pdf,.pdf"></label>
+      </div>
+    </section>
+    <section>
+      <h2>Print clients</h2>
+      <ul id="devices"></ul>
+      <button id="pair">Create pairing code</button>
+      <output id="code"></output>
+    </section>
+    <section>
+      <h2>Jobs</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Title</th><th>Printer</th><th>Status</th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="sample.js"></script>
+</body>
+</html>

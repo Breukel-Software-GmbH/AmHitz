@@ -1,0 +1,34 @@
+﻿using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+
+namespace AmHitz.Server.Internal;
+
+internal sealed class MaintenanceService(FileStore files, Activity activity) : IAmHitzMaintenance
+{
+    public Task DeleteJobsAsync(DbContext context, string groupId, CancellationToken ct = default)
+        => DeleteJobsAsync(context, j => j.GroupId == groupId, ct);
+
+    public async Task DeleteGroupAsync(DbContext context, string groupId, CancellationToken ct = default)
+    {
+        await DeleteJobsAsync(context, j => j.GroupId == groupId, ct);
+        await DeleteDevicesAsync(context, d => d.GroupId == groupId, ct);
+    }
+
+    public Task DeleteUserAsync(DbContext context, string userId, CancellationToken ct = default)
+        => DeleteDevicesAsync(context, d => d.UserId == userId, ct);
+
+    private async Task DeleteJobsAsync(DbContext context, Expression<Func<PrintJob, bool>> which, CancellationToken ct)
+    {
+        // The host may still roll back; whether the files are needed is decided by the cleanup.
+        files.Discard(await context.Set<PrintJob>().Where(which).Where(JobRules.IsOpenInDatabase).Select(j => j.FileName).ToListAsync(ct));
+        await context.Set<PrintJob>().Where(which).ExecuteDeleteAsync(ct);
+    }
+
+    private async Task DeleteDevicesAsync(DbContext context, Expression<Func<PrintDevice, bool>> which, CancellationToken ct)
+    {
+        // Nothing breaks if the host rolls back: the next poll reports the devices again.
+        foreach (var id in await context.Set<PrintDevice>().Where(which).Select(d => d.Id).ToListAsync(ct))
+            activity.Forget(id);
+        await context.Set<PrintDevice>().Where(which).ExecuteDeleteAsync(ct);
+    }
+}

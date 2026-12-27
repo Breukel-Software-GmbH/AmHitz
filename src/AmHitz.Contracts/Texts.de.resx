@@ -1,0 +1,192 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Error_InvalidRequest" xml:space="preserve">
+    <value>Die Anfrage ist ungültig.</value>
+  </data>
+  <data name="Error_ContractUnsupported" xml:space="preserve">
+    <value>Server und Druckclient passen nicht zusammen. Bitte den Druckclient aktualisieren.</value>
+  </data>
+  <data name="Error_RequestHeaderMissing" xml:space="preserve">
+    <value>Die Kopfzeile X-AmHitz-Request fehlt.</value>
+  </data>
+  <data name="Error_ChecksumMismatch" xml:space="preserve">
+    <value>Die Prüfsumme stimmt nicht. Die Datei muss erneut geladen werden.</value>
+  </data>
+  <data name="Error_NoFile" xml:space="preserve">
+    <value>Es wurde keine Datei übertragen.</value>
+  </data>
+  <data name="Error_NotPdf" xml:space="preserve">
+    <value>Es können nur PDF-Dateien gedruckt werden.</value>
+  </data>
+  <data name="Error_PdfUnreadable" xml:space="preserve">
+    <value>Die Datei ist kein lesbares PDF oder beschädigt.</value>
+  </data>
+  <data name="Error_PdfEncrypted" xml:space="preserve">
+    <value>Verschlüsselte oder kennwortgeschützte PDF-Dateien können nicht gedruckt werden.</value>
+  </data>
+  <data name="Error_PdfEmpty" xml:space="preserve">
+    <value>Das PDF enthält keine Seiten.</value>
+  </data>
+  <data name="Error_PdfTooManyPages" xml:space="preserve">
+    <value>Das PDF hat zu viele Seiten.</value>
+  </data>
+  <data name="Error_PdfTooCompressed" xml:space="preserve">
+    <value>Das PDF ist ungewöhnlich komprimiert und wird nicht angenommen.</value>
+  </data>
+  <data name="Error_PdfCheckTimedOut" xml:space="preserve">
+    <value>Das PDF konnte nicht in der vorgesehenen Zeit geprüft werden.</value>
+  </data>
+  <data name="Error_UploadsDisabled" xml:space="preserve">
+    <value>Dieser Server nimmt keine Dateien zum Drucken an.</value>
+  </data>
+  <data name="Error_NotSignedIn" xml:space="preserve">
+    <value>Bitte anmelden.</value>
+  </data>
+  <data name="Error_DeviceTokenInvalid" xml:space="preserve">
+    <value>Der Server lehnt das Gerätetoken ab: Es ist abgelaufen, wurde widerrufen oder der Benutzer ist nicht mehr aktiv.</value>
+  </data>
+  <data name="Error_HttpsRequired" xml:space="preserve">
+    <value>Druckclients müssen sich über HTTPS verbinden.</value>
+  </data>
+  <data name="Error_PairingCodeInvalid" xml:space="preserve">
+    <value>Der Kopplungscode ist ungültig oder abgelaufen.</value>
+  </data>
+  <data name="Error_UserInactive" xml:space="preserve">
+    <value>Der Benutzer ist nicht mehr aktiv.</value>
+  </data>
+  <data name="Error_PrinterUnavailable" xml:space="preserve">
+    <value>Dieser Drucker steht nicht zur Verfügung.</value>
+  </data>
+  <data name="Error_PrinterNotShared" xml:space="preserve">
+    <value>Der Drucker ist nicht mehr freigegeben.</value>
+  </data>
+  <data name="Error_DownloadTokenInvalid" xml:space="preserve">
+    <value>Das Downloadtoken ist ungültig, abgelaufen oder bereits benutzt.</value>
+  </data>
+  <data name="Error_JobNotFound" xml:space="preserve">
+    <value>Der Druckauftrag wurde nicht gefunden.</value>
+  </data>
+  <data name="Error_DeviceNotFound" xml:space="preserve">
+    <value>Das Gerät wurde nicht gefunden.</value>
+  </data>
+  <data name="Error_IdempotencyKeyInUse" xml:space="preserve">
+    <value>Der Idempotenzschlüssel ist bereits vergeben.</value>
+  </data>
+  <data name="Error_AlreadyStarted" xml:space="preserve">
+    <value>Der Druck wurde bereits begonnen. Ein zweiter Ausdruck ist nicht zulässig.</value>
+  </data>
+  <data name="Error_NotStarted" xml:space="preserve">
+    <value>Der Druck wurde nicht begonnen.</value>
+  </data>
+  <data name="Error_AlreadyFinished" xml:space="preserve">
+    <value>Der Druckauftrag ist bereits abgeschlossen.</value>
+  </data>
+  <data name="Error_ReceiptMismatch" xml:space="preserve">
+    <value>Die Quittung passt nicht zu diesem Druckauftrag.</value>
+  </data>
+  <data name="Error_ConcurrentChange" xml:space="preserve">
+    <value>Der Druckauftrag wird gerade geändert. Bitte erneut versuchen.</value>
+  </data>
+  <data name="Error_JobExpired" xml:space="preserve">
+    <value>Der Druckauftrag ist abgelaufen.</value>
+  </data>
+  <data name="Error_FileMissing" xml:space="preserve">
+    <value>Die Datei ist auf dem Server nicht mehr vorhanden. Bitte erneut drucken.</value>
+  </data>
+  <data name="Error_OutcomeUnknown" xml:space="preserve">
+    <value>Der Druck wurde begonnen, aber nicht rechtzeitig bestätigt.</value>
+  </data>
+  <data name="Error_FileTooLarge" xml:space="preserve">
+    <value>Die Datei ist zu groß.</value>
+  </data>
+  <data name="Error_WriteRefused" xml:space="preserve">
+    <value>Dieser Server nimmt gerade keine Änderungen an.</value>
+  </data>
+  <data name="Error_TooManyPairingAttempts" xml:space="preserve">
+    <value>Zu viele Fehlversuche. Bitte in einer Minute erneut versuchen.</value>
+  </data>
+  <data name="Error_TooManyJobs" xml:space="preserve">
+    <value>Zu viele Druckaufträge in kurzer Zeit. Bitte in einer Minute erneut versuchen.</value>
+  </data>
+  <data name="Error_TooManyWaitingJobs" xml:space="preserve">
+    <value>Für dieses Gerät warten bereits zu viele Aufträge.</value>
+  </data>
+  <data name="Error_TooManyDownloads" xml:space="preserve">
+    <value>Der Druckclient konnte die Datei wiederholt nicht laden.</value>
+  </data>
+  <data name="Error_StorageFull" xml:space="preserve">
+    <value>Der Speicher für Druckdateien ist belegt. Bitte später erneut versuchen.</value>
+  </data>
+  <data name="Error_PdfCheckBusy" xml:space="preserve">
+    <value>Es werden gerade zu viele PDF-Dateien geprüft. Bitte erneut versuchen.</value>
+  </data>
+  <data name="Status_Waiting" xml:space="preserve">
+    <value>Wartet</value>
+  </data>
+  <data name="Status_Accepted" xml:space="preserve">
+    <value>Angenommen</value>
+  </data>
+  <data name="Status_Started" xml:space="preserve">
+    <value>Übergabe läuft</value>
+  </data>
+  <data name="Status_HandedOver" xml:space="preserve">
+    <value>An den Drucker übergeben</value>
+  </data>
+  <data name="Status_Failed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="Status_Expired" xml:space="preserve">
+    <value>Abgelaufen</value>
+  </data>
+  <data name="Reason_Other" xml:space="preserve">
+    <value>Der Druckclient meldet einen Fehler.</value>
+  </data>
+  <data name="Reason_OutcomeUnknown" xml:space="preserve">
+    <value>Ausgang unklar: Die Übergabe an den Drucker wurde begonnen, aber nicht bestätigt. Bitte am Drucker nachsehen, bevor erneut gedruckt wird.</value>
+  </data>
+  <data name="Reason_Interrupted" xml:space="preserve">
+    <value>Nichts übergeben: Der Druckclient wurde vorher unterbrochen. Bitte erneut drucken.</value>
+  </data>
+  <data name="Reason_PrinterNotShared" xml:space="preserve">
+    <value>Der Drucker ist auf dem Rechner nicht freigegeben.</value>
+  </data>
+  <data name="Reason_PrinterMissing" xml:space="preserve">
+    <value>Der Drucker ist auf dem Rechner nicht mehr eingerichtet.</value>
+  </data>
+  <data name="Reason_PrinterRejected" xml:space="preserve">
+    <value>Der Drucker nimmt den Auftrag nicht an.</value>
+  </data>
+  <data name="Reason_FileUnreadable" xml:space="preserve">
+    <value>Der Rechner kann die PDF-Datei nicht öffnen.</value>
+  </data>
+  <data name="Reason_FileMissing" xml:space="preserve">
+    <value>Die Datei ist auf dem Server nicht mehr vorhanden. Bitte erneut drucken.</value>
+  </data>
+  <data name="Reason_TooManyDownloads" xml:space="preserve">
+    <value>Der Druckclient konnte die Datei wiederholt nicht laden.</value>
+  </data>
+  <data name="Reason_DeviceRemoved" xml:space="preserve">
+    <value>Das Gerät ist nicht mehr gekoppelt.</value>
+  </data>
+  <data name="Sharing_None" xml:space="preserve">
+    <value>nicht freigegeben</value>
+  </data>
+  <data name="Sharing_Owner" xml:space="preserve">
+    <value>nur ich</value>
+  </data>
+  <data name="Sharing_Group" xml:space="preserve">
+    <value>meine ganze Gruppe</value>
+  </data>
+</root>

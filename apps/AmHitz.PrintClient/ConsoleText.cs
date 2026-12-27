@@ -1,0 +1,13 @@
+﻿using System.Globalization;
+using System.Resources;
+
+namespace AmHitz.Terminal;
+
+internal static class ConsoleText
+{
+    private static readonly ResourceManager Texts = new("AmHitz.Terminal.Texts", typeof(ConsoleText).Assembly);
+
+    public static string Get(string name) => Texts.GetString(name, CultureInfo.CurrentUICulture) ?? name;
+
+    public static string Get(string name, params object?[] values) => string.Format(CultureInfo.CurrentCulture, Get(name), values);
+}

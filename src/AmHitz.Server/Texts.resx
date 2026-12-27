@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TestPage" xml:space="preserve">
+    <value>Test page</value>
+  </data>
+  <data name="TestPage_Intro" xml:space="preserve">
+    <value>The way from the application to this printer works.</value>
+  </data>
+  <data name="TestPage_Printer" xml:space="preserve">
+    <value>Printer: {0}</value>
+  </data>
+  <data name="TestPage_Device" xml:space="preserve">
+    <value>Device: {0}</value>
+  </data>
+  <data name="TestPage_Time" xml:space="preserve">
+    <value>Created: {0}</value>
+  </data>
+  <data name="TestPage_Measure" xml:space="preserve">
+    <value>For measuring</value>
+  </data>
+  <data name="TestPage_Frame" xml:space="preserve">
+    <value>1. The frame lies 20 mm from the edge of an A4 sheet on all four sides.</value>
+  </data>
+  <data name="TestPage_Scales" xml:space="preserve">
+    <value>2. Both scales are 100 mm long.</value>
+  </data>
+  <data name="TestPage_Font" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="TestPage_Sample" xml:space="preserve">
+    <value>{0} pt: Size, transfer, ÄÖÜ äöü ß, 12,345.67 €</value>
+  </data>
+  <data name="TestPage_Grey" xml:space="preserve">
+    <value>Grey steps in percent</value>
+  </data>
+  <data name="TestPage_Lines" xml:space="preserve">
+    <value>Fine lines</value>
+  </data>
+</root>

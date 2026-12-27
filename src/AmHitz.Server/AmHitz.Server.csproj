@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Server part of AmHitz for ASP.NET Core applications: pairing, print jobs and endpoints for print clients.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <ProjectReference Include="..\AmHitz.Contracts\AmHitz.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AmHitz.Tests" />
+    <InternalsVisibleTo Include="AmHitz.Client.Windows.Tests" />
+  </ItemGroup>
+
+</Project>

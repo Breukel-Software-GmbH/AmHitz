@@ -1,4 +1,4 @@
-﻿# Print contract, version 1 (draft)
+﻿# Print contract, version 1
 
 HTTP contract between the server and a print client. The client polls; the server never opens a connection.
 
@@ -6,7 +6,7 @@ HTTP contract between the server and a print client. The client polls; the serve
 
 - Base path of the device endpoints: `/amhitz/print/device`. The host may put a prefix in front. The client gets the server address including that prefix.
 - HTTPS is required except for connections from the same computer. The host can switch this off.
-- JSON in camelCase, enums as strings, times in UTC (ISO 8601).
+- JSON in camelCase, enums as strings, times in UTC (ISO 8601), ids as GUIDs in the form `00000000-0000-0000-0000-000000000000`.
 - `Authorization: Bearer <device token>` on every call except pairing. Tokens never appear in addresses or logs.
 - `X-AmHitz-Contract: 1` on every call. If the server does not support the version or the header is missing, it answers 400 with `contractUnsupported`. The client then stops printing and asks for an update.
 
@@ -16,7 +16,7 @@ Errors:
 { "code": "printerNotShared", "detail": null }
 ```
 
-`code` is stable and translated by the client. `detail` is optional technical text and never contains a token or code. An unknown code is handled by its HTTP status.
+`code` is stable and translated by the client. `detail` is optional technical text and never contains a token or code. An unknown code is handled by its HTTP status. The user endpoints also send `message`, a text for the user in the language of the request.
 
 ## Device endpoints
 
@@ -60,7 +60,9 @@ A job contains `id`, `title`, `printer`, `status`, `size`, `sha256`, `expiresAt`
 
 No status says "printed".
 
-Values for `reason`: `outcomeUnknown`, `printerNotShared`, `printerMissing`, `printerRejected`, `fileUnreadable`, `fileMissing`, `tooManyDownloads`, `deviceRemoved`, `other`.
+Values for `reason`: `outcomeUnknown`, `interrupted`, `printerNotShared`, `printerMissing`, `printerRejected`, `fileUnreadable`, `fileMissing`, `tooManyDownloads`, `deviceRemoved`, `other`.
+
+An unknown reason is read as `other`. `interrupted` means that the client was stopped after the start but certainly before the handover, so nothing was printed.
 
 `outcomeUnknown` must be shown prominently: the document may be lying in the printer. A later receipt still corrects the job.
 
@@ -71,7 +73,7 @@ The server accepts `start` for a job with **one** `printRunId` only. For the cli
 1. Create a new `printRunId` and **store it permanently** before calling `start`.
 2. Print only after the 204. If the answer was lost, repeat the call with the same id.
 3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it.
-4. A job that arrives **with** a `printRunId` has already been started. Never print it. Send only the receipt: `handedOver: true` if the local store says so, otherwise `false` with `outcomeUnknown`.
+4. A job that arrives **with** a `printRunId` has already been started. Never print it. Send only the receipt: `handedOver: true` if the local store says so, `false` with `interrupted` if it proves that the handover never began, otherwise `false` with `outcomeUnknown`.
 
 If something fails before `start`, the client sends a receipt with `handedOver: false`, without `printRunId`, and with a reason. If no receipt arrives within five minutes after the start, the server sets `failed` with `outcomeUnknown`.
 
@@ -85,11 +87,27 @@ If something fails before `start`, the client sends a receipt with `handedOver: 
 | 404 | job does not belong to this device | drop it |
 | 409 | already started or finished | do not print |
 | 410 | expired or file gone | drop it |
+| 413 | body too large | do not repeat |
 | 423 | the host's write gate refuses at the moment | keep polling with growing intervals |
 | 429 | too many attempts | wait at least one minute |
 | 503 | overloaded | repeat later |
 
 After network and server errors the client doubles its interval up to 60 seconds. The first success resets it.
+
+The codes in detail:
+
+| HTTP | `code` |
+|---|---|
+| 400 | `invalidRequest`, `contractUnsupported`, `requestHeaderMissing`, `checksumMismatch`, `noFile`, `notPdf`, `pdfUnreadable`, `pdfEncrypted`, `pdfEmpty`, `pdfTooManyPages`, `pdfTooCompressed`, `pdfCheckTimedOut`, `uploadsDisabled` |
+| 401 | `notSignedIn`, `deviceTokenInvalid` |
+| 403 | `httpsRequired`, `pairingCodeInvalid`, `userInactive`, `printerUnavailable`, `printerNotShared`, `downloadTokenInvalid` |
+| 404 | `jobNotFound`, `deviceNotFound` |
+| 409 | `idempotencyKeyInUse`, `alreadyStarted`, `notStarted`, `alreadyFinished`, `receiptMismatch`, `concurrentChange` |
+| 410 | `jobExpired`, `fileMissing`, `outcomeUnknown` |
+| 413 | `fileTooLarge` |
+| 423 | `writeRefused` |
+| 429 | `tooManyPairingAttempts`, `tooManyJobs`, `tooManyWaitingJobs`, `tooManyDownloads` |
+| 503 | `storageFull`, `pdfCheckBusy` |
 
 ## User endpoints
 

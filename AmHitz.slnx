@@ -1,0 +1,21 @@
+﻿<Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/AmHitz.PrintClient/AmHitz.PrintClient.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/AmHitz.Sample.Web/AmHitz.Sample.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AmHitz.Client.Mac/AmHitz.Client.Mac.csproj" />
+    <Project Path="src/AmHitz.Client.Windows/AmHitz.Client.Windows.csproj" />
+    <Project Path="src/AmHitz.Client/AmHitz.Client.csproj" />
+    <Project Path="src/AmHitz.Contracts/AmHitz.Contracts.csproj" />
+    <Project Path="src/AmHitz.Server.PdfPig/AmHitz.Server.PdfPig.csproj" />
+    <Project Path="src/AmHitz.Server/AmHitz.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AmHitz.Client.Mac.Tests/AmHitz.Client.Mac.Tests.csproj" />
+    <Project Path="tests/AmHitz.Client.Windows.Tests/AmHitz.Client.Windows.Tests.csproj" />
+    <Project Path="tests/AmHitz.Tests/AmHitz.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,188 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Pair_Title" xml:space="preserve">
+    <value>Koppeln: {0}</value>
+  </data>
+  <data name="Pair_Hint" xml:space="preserve">
+    <value>Den Kopplungscode zeigt die Web-Anwendung dort, wo das Drucken eingerichtet wird. Er gilt nur einmal und nur wenige Minuten.</value>
+  </data>
+  <data name="Pair_Cancel" xml:space="preserve">
+    <value>Ein leerer Code bricht ab.</value>
+  </data>
+  <data name="Pair_Server" xml:space="preserve">
+    <value>Adresse des Servers:</value>
+  </data>
+  <data name="Pair_InvalidServer" xml:space="preserve">
+    <value>Bitte eine Adresse wie https://app.example.com eingeben.</value>
+  </data>
+  <data name="Pair_NotEncrypted" xml:space="preserve">
+    <value>Die Verbindung zu {0} ist nicht verschlüsselt. Gerätetoken und Druckdateien sind im Netzwerk mitlesbar.</value>
+  </data>
+  <data name="Pair_ConnectAnyway" xml:space="preserve">
+    <value>Trotzdem verbinden?</value>
+  </data>
+  <data name="Pair_Code" xml:space="preserve">
+    <value>Kopplungscode:</value>
+  </data>
+  <data name="Pair_Done" xml:space="preserve">
+    <value>Gekoppelt als {0} ({1}).</value>
+  </data>
+  <data name="Share_NoPrinters" xml:space="preserve">
+    <value>Auf diesem Rechner ist kein Drucker eingerichtet.</value>
+  </data>
+  <data name="Share_Title" xml:space="preserve">
+    <value>Drucker freigeben.</value>
+  </data>
+  <data name="Share_Keys" xml:space="preserve">
+    <value>Pfeiltasten und Eingabe, Esc für zurück</value>
+  </data>
+  <data name="Share_More" xml:space="preserve">
+    <value>Weitere mit den Pfeiltasten</value>
+  </data>
+  <data name="Share_Done" xml:space="preserve">
+    <value>Fertig</value>
+  </data>
+  <data name="Share_Who" xml:space="preserve">
+    <value>Wer darf auf {0} drucken?</value>
+  </data>
+  <data name="Unpair_Question" xml:space="preserve">
+    <value>Kopplung aufheben? Noch nicht begonnene Aufträge werden nicht gedruckt.</value>
+  </data>
+  <data name="Unpair_NotInformed" xml:space="preserve">
+    <value>Der Server war nicht erreichbar. Bitte das Gerät auch in der Web-Anwendung entfernen.</value>
+  </data>
+  <data name="Head_Connection" xml:space="preserve">
+    <value>Verbindung</value>
+  </data>
+  <data name="Head_Server" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Head_PairedAs" xml:space="preserve">
+    <value>Gekoppelt als</value>
+  </data>
+  <data name="Head_LastContact" xml:space="preserve">
+    <value>Letzter Kontakt</value>
+  </data>
+  <data name="Head_Shared" xml:space="preserve">
+    <value>Freigegeben</value>
+  </data>
+  <data name="Head_NoPrinter" xml:space="preserve">
+    <value>kein Drucker</value>
+  </data>
+  <data name="Jobs_Latest" xml:space="preserve">
+    <value>Letzte Aufträge</value>
+  </data>
+  <data name="Jobs_LatestOpen" xml:space="preserve">
+    <value>Letzte Aufträge, {0} offen</value>
+  </data>
+  <data name="Jobs_History" xml:space="preserve">
+    <value>Auftragsverlauf</value>
+  </data>
+  <data name="Jobs_None" xml:space="preserve">
+    <value>Noch keine Aufträge</value>
+  </data>
+  <data name="Column_Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Column_Job" xml:space="preserve">
+    <value>Auftrag</value>
+  </data>
+  <data name="Column_Printer" xml:space="preserve">
+    <value>Drucker</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ReceiptPending" xml:space="preserve">
+    <value>Rückmeldung an den Server steht aus</value>
+  </data>
+  <data name="RetryIn" xml:space="preserve">
+    <value>nächster Versuch nach {0} s</value>
+  </data>
+  <data name="Key_Printers" xml:space="preserve">
+    <value>D</value>
+  </data>
+  <data name="Key_History" xml:space="preserve">
+    <value>V</value>
+  </data>
+  <data name="Key_Reconnect" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="Key_Pair" xml:space="preserve">
+    <value>K</value>
+  </data>
+  <data name="Key_Unpair" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="Key_Quit" xml:space="preserve">
+    <value>B</value>
+  </data>
+  <data name="Key_Yes" xml:space="preserve">
+    <value>j</value>
+  </data>
+  <data name="Key_No" xml:space="preserve">
+    <value>n</value>
+  </data>
+  <data name="Command_Printers" xml:space="preserve">
+    <value>Drucker freigeben</value>
+  </data>
+  <data name="Command_History" xml:space="preserve">
+    <value>Verlauf</value>
+  </data>
+  <data name="Command_Reconnect" xml:space="preserve">
+    <value>Neu verbinden</value>
+  </data>
+  <data name="Command_Pair" xml:space="preserve">
+    <value>Koppeln</value>
+  </data>
+  <data name="Command_Unpair" xml:space="preserve">
+    <value>Entkoppeln</value>
+  </data>
+  <data name="Command_Quit" xml:space="preserve">
+    <value>Beenden</value>
+  </data>
+  <data name="Confirm_Invalid" xml:space="preserve">
+    <value>Bitte j oder n eingeben.</value>
+  </data>
+  <data name="AnyKey" xml:space="preserve">
+    <value>Weiter mit einer beliebigen Taste</value>
+  </data>
+  <data name="JobLine" xml:space="preserve">
+    <value>{0} auf {1}: {2}</value>
+  </data>
+  <data name="FinishingHandover" xml:space="preserve">
+    <value>Die laufende Übergabe an den Drucker wird noch abgeschlossen.</value>
+  </data>
+  <data name="DataDirectoryUnusable" xml:space="preserve">
+    <value>Das Datenverzeichnis ist nicht benutzbar: {0}</value>
+  </data>
+  <data name="InvalidConfiguration" xml:space="preserve">
+    <value>{0} ist nicht lesbar: {1}</value>
+  </data>
+  <data name="InvalidServer" xml:space="preserve">
+    <value>„{0}“ ist keine gültige Adresse eines Servers.</value>
+  </data>
+  <data name="ServerMissing" xml:space="preserve">
+    <value>{0} muss die Adresse des Servers enthalten.</value>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>Druckclient von AmHitz. Start ohne Argumente; Adresse und Kopplungscode werden abgefragt.
+Umgebungsvariablen:
+  {0}   Adresse des Servers
+  {1}     Kopplungscode, nur beim ersten Start
+  {2}     abweichendes Datenverzeichnis
+Die optionale Datei {3} neben dem Programm enthält feste Einstellungen.</value>
+  </data>
+</root>
