@@ -5,7 +5,9 @@ building and testing are not listed because they are not shipped.
 MIT License
 ==============================================================================
 
-.NET libraries: Entity Framework Core, Microsoft.Data.Sqlite,
+.NET libraries: Entity Framework Core (Microsoft.EntityFrameworkCore,
+.Abstractions, .Relational, .Sqlite.Core), Microsoft.Data.Sqlite.Core,
+Microsoft.Extensions.DependencyModel,
 Microsoft.Win32.SystemEvents, System.Drawing.Common,
 System.Security.Cryptography.ProtectedData, C#/WinRT (WinRT.Runtime)
 Copyright (c) .NET Foundation and Contributors

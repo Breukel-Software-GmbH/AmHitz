@@ -6,6 +6,8 @@ The source code has the complete comments.
 
 ### Setup in the host application
 
+Step by step: [Add printing to your application](../how-to/add-printing.md).
+
 ```csharp
 builder.Services
     .AddAmHitzServer<AppDbContext>(options => builder.Configuration.Bind("AmHitz", options))

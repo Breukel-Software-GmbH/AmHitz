@@ -66,7 +66,7 @@ Details: [public API](../reference/public-api.md), [print contract](../reference
 - **The package sets its own timestamps** and treats all stored times as UTC. It does not rely on a base class or on `SaveChanges` logic of the host.
 - **The host supplies** the signed-in user and group, whether both are still active, and the finished PDF. The PDF comes through a callback that runs only after permissions, limits and printer have been checked.
 - **Locks of the host**, for example a read-only mode or a standby server, connect in two places. A write gate is asked before every changing operation, whether it comes over HTTP or from inside the process. The mapped route groups are returned, so the host can add its own filters and metadata.
-- **User endpoints require a signed-in user by default.** Device endpoints use the device token and nothing else.
+- **User endpoints refuse every request for which the host returns no user.** AmHitz has no sign-in of its own, so the protection depends on the host returning `null` for strangers. Device endpoints use the device token and nothing else.
 - **The test page** is a small PDF that the package writes itself with the standard PDF fonts. Characters outside Western European languages are not possible this way.
 
 ### Keys for user and group
@@ -134,7 +134,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 | **A Mac program needs a bundle** with `Info.plist`, icon and signature. A NuGet package does not create it. | `AmHitz.Shell.Mac` ships a build target that creates the bundle. The signature needs a Mac. |
 | **Unsigned programs** trigger warnings on both systems. | Settled before publication. The keychain entry on the Mac may also depend on the signature; this is checked there. |
 | **The origin boundary is per host, not per path.** Another application on the same host can reach the bridge. | Documented. It still cannot read the token or pair without the user's confirmation. |
-| **Rate limit behind a proxy** sees only the proxy's address. | The host must configure forwarded headers. Documented with an example. |
+| **Rate limit behind a proxy** sees only the proxy's address. | The host must configure forwarded headers, see the [example](../how-to/add-printing.md#6-https-and-reverse-proxies). |
 | **Microsoft.Data.Sqlite 11.0** may lose a write that returns values (dotnet/efcore#39947). | Could not be reproduced. The package still writes inside explicit transactions. |
 | **Names.** `AmHitz` was free on NuGet and GitHub on 2026-12-27. | This is not a trademark search. |
 
