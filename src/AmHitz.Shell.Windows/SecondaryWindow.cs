@@ -14,6 +14,8 @@ internal sealed class SecondaryWindow : Form
     private readonly FullScreen _fullScreen;
     private readonly Action _showDownloads;
     private bool _downloads;
+    private Task? _closing;
+    private bool _isLeft;
 
     private SecondaryWindow(CoreWebView2WindowFeatures features, ShellOptions options, Icon? icon, Action showDownloads)
     {
@@ -47,6 +49,30 @@ internal sealed class SecondaryWindow : Form
         }
     }
 
+    /// <summary>Leaves the page and closes the window.</summary>
+    public Task CloseAsync() => _closing ??= LeaveAndCloseAsync();
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (_isLeft || e.Cancel || e.CloseReason == CloseReason.WindowsShutDown)
+            return;
+
+        e.Cancel = true;
+        _ = CloseAsync();
+    }
+
+    private async Task LeaveAndCloseAsync()
+    {
+        // Closing again from within the event that announces it would have no effect.
+        await Task.Yield();
+        Hide();
+        await WebView.LeaveAsync(_web);
+        _isLeft = true;
+        if (!IsDisposed)
+            Close();
+    }
+
     private void Connect(CoreWebView2 web, ShellOptions options)
     {
         web.DocumentTitleChanged += (_, _) => Text = WebView.GetTitle(web, options.AppName);
@@ -55,7 +81,7 @@ internal sealed class SecondaryWindow : Form
             _web.KeyDown += WebView.SuppressPrintKey;
         web.ContentLoading += (_, _) =>
         {
-            if (!_downloads && !Visible)
+            if (!_downloads && !Visible && _closing is null)
                 Show();
         };
         web.DownloadStarting += (_, e) =>

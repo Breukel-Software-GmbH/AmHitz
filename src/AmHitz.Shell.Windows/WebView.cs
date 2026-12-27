@@ -1,5 +1,6 @@
 ﻿using AmHitz.Shell.Internal;
 using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace AmHitz.Shell.Windows;
 
@@ -28,6 +29,8 @@ internal static class WebView
             return message => channel.postMessage(message);
         }
         """;
+
+    private static readonly TimeSpan LeaveTimeout = TimeSpan.FromSeconds(2);
 
     /// <param name="bridge">Only in the main window.</param>
     public static async Task RestrictAsync(CoreWebView2 web, OriginBoundary boundary, IWebHost host, bool allowPrinting, Bridge? bridge = null)
@@ -99,6 +102,32 @@ internal static class WebView
             if (await bridge.ProcessAsync(e.Source, e.WebMessageAsJson) is { } answer)
                 Send(web, boundary, answer);
         };
+    }
+
+    /// <summary>
+    /// Leaves the page as when a browser is closed, so that it can sign off from the server. If a view is merely
+    /// discarded, its last messages may get lost.
+    /// </summary>
+    public static async Task LeaveAsync(WebView2? view)
+    {
+        try
+        {
+            if (view?.CoreWebView2 is not { } web || web.Source is "" or OriginBoundary.BlankPage)
+                return;
+
+            var left = new TaskCompletionSource();
+            web.NavigationCompleted += (_, _) =>
+            {
+                if (web.Source == OriginBoundary.BlankPage)
+                    left.TrySetResult();
+            };
+            web.Navigate(OriginBoundary.BlankPage);
+            await Task.WhenAny(left.Task, Task.Delay(LeaveTimeout));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            // The browser process has ended, and the page with it.
+        }
     }
 
     public static void SuppressPrintKey(object? sender, KeyEventArgs e) => e.Handled = e is { Control: true, KeyCode: Keys.P };

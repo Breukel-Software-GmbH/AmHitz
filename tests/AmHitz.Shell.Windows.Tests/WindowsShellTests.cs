@@ -181,9 +181,11 @@ public sealed class WindowsShellTests : IAsyncLifetime
         await _own.RestartAsync();
         await TestComputer.WaitAsync(() => !Notice(window).Visible && window.Text == "Test page");
 
-        Assert.DoesNotContain("/left", _own.Requests);
+        // Reloading has left the page as well; whether that message arrived depends on when the server ended.
+        var before = _own.Requests.Count(r => r == "/left");
         window.Close();
-        await TestComputer.WaitAsync(() => window.IsDisposed && _own.Requests.Contains("/left"));
+        await TestComputer.WaitAsync(() => window.IsDisposed);
+        await TestComputer.WaitAsync(() => _own.Requests.Count(r => r == "/left") > before);
     });
 
     [Fact]

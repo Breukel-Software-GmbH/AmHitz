@@ -310,8 +310,9 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
             return;
         }
 
-        CloseSecondaryWindows();
-        await OpenViewAsync();
+        await LeavePagesAsync();
+        if (!_isClosing)
+            await OpenViewAsync();
     }
 
     private void HideToTray()
@@ -348,21 +349,19 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
 
         _isClosing = true;
         SavePlace();
-        CloseSecondaryWindows();
+        _retry.Stop();
         ShowState();
 
         // A view that is still being created cannot be discarded without an error.
         await Task.WhenAny(_opening, Task.Delay(ViewTimeout));
+        await LeavePagesAsync();
         await _session.DisposeAsync();
         _isClosed = true;
         Close();
     }
 
-    private static void CloseSecondaryWindows()
-    {
-        foreach (var open in Application.OpenForms.OfType<SecondaryWindow>().ToList())
-            open.Close();
-    }
+    private Task LeavePagesAsync()
+        => Task.WhenAll([WebView.LeaveAsync(_web), .. Application.OpenForms.OfType<SecondaryWindow>().ToList().Select(w => w.CloseAsync())]);
 
     private void Place()
     {
