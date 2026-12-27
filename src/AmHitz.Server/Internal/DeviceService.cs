@@ -48,7 +48,29 @@ internal sealed class DeviceService(
         if (!await host.IsActiveAsync(identity, ct))
             throw new AmHitzException(ErrorCode.UserInactive);
 
-        // Pairing the same installation again renews the entry; the old token stops working.
+        var token = Tokens.Create();
+        PrintDevice device;
+        try
+        {
+            device = await SaveDeviceAsync(request, name, identity, token, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Two pairings of the same installation at once: the unique index lets only one create the entry. The other
+            // one renews it, as if it had come later. Any other cause fails again.
+            device = await SaveDeviceAsync(request, name, identity, token, ct);
+        }
+
+        logger.LogInformation("AmHitz: device {DeviceId} paired.", device.Id);
+        activity.RaiseChanged(device.GroupId);
+        return new PairingResponse(device.Id, token, device.TokenExpiresAt, user.DisplayName, user.GroupName,
+            options.Value.PollIntervalSeconds, PrintContract.Version);
+    }
+
+    /// <summary>Pairing the same installation again renews the entry; the old token stops working.</summary>
+    private async Task<PrintDevice> SaveDeviceAsync(
+        PairingRequest request, string name, AmHitzIdentity identity, string token, CancellationToken ct)
+    {
         await using var db = await host.OpenAsync(ct);
         var device = await db.Devices.AsTracking().FirstOrDefaultAsync(d => d.GroupId == identity.GroupId
             && d.UserId == identity.UserId && d.InstallationId == request.InstallationId, ct);
@@ -64,7 +86,6 @@ internal sealed class DeviceService(
             db.Devices.Add(device);
         }
 
-        var token = Tokens.Create();
         device.Name = name;
         device.Platform = AmHitzText.Clean(request.Platform, 40);
         device.ClientVersion = AmHitzText.Clean(request.ClientVersion, 40);
@@ -74,11 +95,7 @@ internal sealed class DeviceService(
         device.NextTokenExpiresAt = null;
         device.RevokedAt = null;
         await db.SaveAsync(ct);
-
-        logger.LogInformation("AmHitz: device {DeviceId} paired.", device.Id);
-        activity.RaiseChanged(device.GroupId);
-        return new PairingResponse(device.Id, token, device.TokenExpiresAt, user.DisplayName, user.GroupName,
-            options.Value.PollIntervalSeconds, PrintContract.Version);
+        return device;
     }
 
     /// <summary>Id of the device as long as token, user and group are valid.</summary>

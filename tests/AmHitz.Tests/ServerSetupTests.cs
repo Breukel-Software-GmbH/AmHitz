@@ -4,6 +4,7 @@ using AmHitz.Server;
 using AmHitz.Server.Internal;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -53,6 +54,39 @@ public sealed class ServerSetupTests
         Assert.NotEqual(one, FileStore.InstallationKey("/other", "Server=a;Database=b;Password=old"));
         // A new password still means the same database.
         Assert.Equal(one, FileStore.InstallationKey("/app", "Server=a;Database=b;Password=new"));
+    }
+
+    /// <summary>A database that is not reachable at the start must not disable the storage until the next restart.</summary>
+    [Fact]
+    public void Storage_WorksAgainOnceTheDatabaseIsReachable()
+    {
+        using var app = new TestApp();
+        var host = new UnreachableOnce(app.Services.GetRequiredService<HostAccess>(), app.Services.GetRequiredService<IServiceScopeFactory>());
+        var store = new FileStore(Options.Create(new AmHitzServerOptions()), app.Services.GetRequiredService<IHostEnvironment>(), host);
+
+        Assert.Throws<TimeoutException>(() => store.DirectoryPath);
+        Assert.NotEmpty(store.DirectoryPath);
+    }
+
+    /// <summary>The second pairing runs completely between query and saving of the first one.</summary>
+    [Fact]
+    public async Task PairingTheSameInstallationTwiceAtOnce_KeepsOneDeviceAndTheLastToken()
+    {
+        using var app = new OverlapApp();
+        var world = new TestWorld(app);
+        var user = await world.NewUserAsync();
+        var slow = new ReferenceClient(app.CreateClient());
+        var fast = new ReferenceClient(app.CreateClient()) { InstallationId = slow.InstallationId };
+        var code = await world.PairingCodeAsync(user);
+        app.BeforeNewDevice = async () => await fast.PairAsync(await world.PairingCodeAsync(user));
+
+        await slow.PairAsync(code);
+
+        Assert.Null(app.BeforeNewDevice);
+        Assert.Equal(fast.Id, slow.Id);
+        Assert.Equal(1, await world.DbAsync(db => db.Devices.CountAsync(Ct)));
+        await slow.PollAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fast.TryPollAsync()).StatusCode);
     }
 
     [Theory]
@@ -131,6 +165,43 @@ public sealed class ServerSetupTests
     private sealed class HttpsApp : TestApp
     {
         protected override void Configure(AmHitzServerOptions options) => options.RequireHttps = null;
+    }
+
+    private sealed class UnreachableOnce(HostAccess inner, IServiceScopeFactory scopes) : HostAccess(scopes)
+    {
+        private bool _failed;
+
+        public override Task<ContextLease> OpenAsync(CancellationToken ct)
+        {
+            if (_failed)
+                return inner.OpenAsync(ct);
+            _failed = true;
+            throw new TimeoutException();
+        }
+    }
+
+    private sealed class OverlapApp : TestApp
+    {
+        /// <summary>Runs once, before the next new device is saved.</summary>
+        public Func<Task>? BeforeNewDevice { get; set; }
+
+        protected override void AddDatabase(IServiceCollection services) => services.AddDbContext<TestDb>(o => o
+            .UseSqlite($"Data Source={Path.Combine(Folder, "test.db")}").AddInterceptors(new Interceptor(this)));
+
+        private sealed class Interceptor(OverlapApp app) : SaveChangesInterceptor
+        {
+            public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+                DbContextEventData data, InterceptionResult<int> result, CancellationToken ct = default)
+            {
+                if (app.BeforeNewDevice is { } action && data.Context!.ChangeTracker.Entries<PrintDevice>().Any(e => e.State == EntityState.Added))
+                {
+                    app.BeforeNewDevice = null;
+                    await action();
+                }
+
+                return result;
+            }
+        }
     }
 
     private sealed class SmallStorageApp : TestApp

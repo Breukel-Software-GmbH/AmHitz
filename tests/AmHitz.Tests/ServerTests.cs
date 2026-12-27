@@ -82,11 +82,15 @@ public sealed class ServerTests : IClassFixture<TestApp>
         var downloadToken = await client.AcceptAsync(job.Id);
 
         var device = await _world.DbAsync(db => db.Devices.AsNoTracking().SingleAsync(d => d.Id == client.Id, Ct));
-        Assert.Equal(Tokens.Hash(client.Token), device.TokenHash);
-        Assert.Equal(Tokens.Hash(downloadToken), (await _world.RowAsync(job.Id)).DownloadTokenHash);
+        // Calculated here on purpose: the function of the server would confirm itself.
+        Assert.Equal(Sha256(client.Token), device.TokenHash);
+        Assert.Equal(Sha256(downloadToken), (await _world.RowAsync(job.Id)).DownloadTokenHash);
         Assert.NotEmpty(_app.Log);
         Assert.DoesNotContain(_app.Log, l => l.Contains(client.Token) || l.Contains(downloadToken) || l.Contains(code));
     }
+
+    private static string Sha256(string text)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 
     [Fact]
     public async Task PairingTheSameInstallationAgain_KeepsTheDeviceAndInvalidatesTheOldToken()

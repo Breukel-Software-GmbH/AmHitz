@@ -38,7 +38,9 @@ internal sealed class FileStore
         // Several installations of the same user must not clean up each other's files.
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         _root = Path.Combine(string.IsNullOrEmpty(local) ? Path.GetTempPath() : local, "AmHitz", "print-jobs");
-        _directory = new Lazy<string>(() => Path.Combine(_root, InstallationKey(environment.ContentRootPath, ConnectionString(host))));
+        // The other modes would keep an exception until the next restart.
+        _directory = new Lazy<string>(() => Path.Combine(_root, InstallationKey(environment.ContentRootPath, ConnectionString(host))),
+            LazyThreadSafetyMode.PublicationOnly);
     }
 
     public string DirectoryPath => _directory.Value;
