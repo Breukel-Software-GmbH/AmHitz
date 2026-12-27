@@ -15,4 +15,10 @@
     <Compile Include="..\Shared\Server\*.cs" LinkBase="Shared" />
   </ItemGroup>
 
+  <!-- The program targets only the newest version. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows10.0.19041.0'">
+    <ProjectReference Include="..\..\apps\AmHitz.PrintClient\AmHitz.PrintClient.csproj" />
+    <Compile Include="..\Shared\ProgramTests.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>

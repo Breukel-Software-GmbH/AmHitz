@@ -48,12 +48,14 @@ dotnet test tests/AmHitz.Shell.Windows.Tests
 dotnet test tests/AmHitz.Shell.Mac.Tests
 ```
 
-- The Windows tests need the printer "Microsoft Print to PDF". Do not run them twice at the same time: both runs would share one printer queue.
-- The shell tests open real windows for a moment, so they need a signed-in session. On Windows they also need the WebView2 runtime.
+- The Windows tests need the printer "Microsoft Print to PDF" with A4 as its paper. Do not run them twice at the same time: both runs would share one printer queue.
+- The shell tests open real windows for a moment, so they need a signed-in session. On Windows they also need the WebView2 runtime. The test for a missing runtime needs a console without administrator rights, so CI leaves it out.
 - With `AMHITZ_TEST_PICTURES`, the Mac shell tests write pictures of the windows into that folder.
 - The Mac tests are skipped on other systems. The keychain tests need a signed-in session and are skipped over SSH.
 - `AMHITZ_TEST_SQLSERVER` holds a connection string without a database. The test creates its own database and deletes it. Without the variable it is skipped.
 - `AMHITZ_TEST_QUEUE` names a print queue on the Mac. The test stops the queue, checks what has arrived and cancels it, so nothing is printed.
+- `scripts/smoke/Test-Packages.ps1` packs everything and uses the packages in new projects outside of the repository.
+- CI runs all of this on Windows and macOS. There a skipped test counts as a failure, so that no gap goes unnoticed. Text-only changes do not start it.
 
 ## Documentation
 

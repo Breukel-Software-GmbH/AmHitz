@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'ci/**']
+    paths-ignore: ['**.md', LICENSE, THIRD-PARTY-NOTICES]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # A test that is skipped here would be a gap that nobody notices.
+  RUN_SETTINGS: xUnit.FailSkips=true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Build
+        id: build
+        run: dotnet build AmHitz.slnx
+      - name: Start SQL Server LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+      - name: Test contracts, server, client and console
+        run: dotnet test tests/AmHitz.Tests --no-build -- $env:RUN_SETTINGS
+        env:
+          AMHITZ_TEST_SQLSERVER: Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Encrypt=false
+      - name: Set the paper that the print tests expect
+        run: Set-PrintConfiguration -PrinterName 'Microsoft Print to PDF' -PaperSize A4
+      - name: Test printing
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test tests/AmHitz.Client.Windows.Tests --no-build -- $env:RUN_SETTINGS
+      - name: Test shell
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        # Programs run elevated here, and then WebView2 ignores the variable with which that one test hides its runtime.
+        run: dotnet test tests/AmHitz.Shell.Windows.Tests --no-build --filter "FullyQualifiedName!~MissingRuntime" -- $env:RUN_SETTINGS
+      - name: Use the packages in new projects
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./scripts/smoke/Test-Packages.ps1
+
+  macos:
+    name: macOS
+    # The oldest supported version.
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: global.json
+      - name: Build
+        id: build
+        run: dotnet build AmHitz.slnx
+      - name: Set up a print queue without a printer
+        shell: bash
+        run: |
+          sudo lpadmin -p amhitz_test -E -v socket://127.0.0.1:9 -m drv:///sample.drv/generic.ppd
+          sudo dseditgroup -o edit -a "$USER" -t user _lpoperator
+          lpstat -p amhitz_test
+      - name: Test printing
+        run: dotnet test tests/AmHitz.Client.Mac.Tests --no-build -- $env:RUN_SETTINGS
+        env:
+          AMHITZ_TEST_QUEUE: amhitz_test
+      - name: Test shell
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test tests/AmHitz.Shell.Mac.Tests --no-build -- $env:RUN_SETTINGS
+      - name: Use the packages in new projects
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./scripts/smoke/Test-Packages.ps1

@@ -103,6 +103,8 @@ public sealed class MacTests : IDisposable
         var unknown = $"amhitz-unknown-{Guid.NewGuid():N}";
         Assert.Equal(JobFailureReason.FileUnreadable,
             Assert.Throws<PrintOutputException>(() => output.Print(unknown, "x", "no PDF"u8.ToArray())).Reason);
+        Assert.Equal(JobFailureReason.FileUnreadable,
+            Assert.Throws<PrintOutputException>(() => output.Print(unknown, "x", TestPdf.Encrypted("secret"))).Reason);
         Assert.Equal(JobFailureReason.PrinterMissing,
             Assert.Throws<PrintOutputException>(() => output.Print(unknown, "x", WithFrame("0 0 595 842"))).Reason);
 
@@ -113,13 +115,10 @@ public sealed class MacTests : IDisposable
     }
 
     [Fact]
-    public void Print_ArrivesCompletelyInTheQueue()
+    public async Task Print_ArrivesCompletelyInTheQueue()
     {
-        var queue = Environment.GetEnvironmentVariable(QueueVariable) ?? "";
-        Assert.SkipWhen(queue.Length == 0, $"{QueueVariable} names no queue.");
-        var name = Assert.Single(CupsQueue.GetAll(), q => q.Name == queue).DisplayName;
+        var (queue, name) = GetTestQueue();
         var output = new MacPrintOutput();
-        Assert.Contains(name, output.GetPrinters());
 
         var pdf = WithFrame("0 0 595 842", pages: 400);
         int expected;
@@ -135,16 +134,56 @@ public sealed class MacTests : IDisposable
             expected = document.FitToSheet(width, height).Length;
         }
 
-        Assert.Empty(GetJobs(queue));
-        Call("/usr/sbin/cupsdisable", queue);
-        try
+        await WithStoppedQueueAsync(queue, async () =>
         {
-            output.Print(name!, new string('ü', 300), pdf);
+            output.Print(name, new string('ü', 300), pdf);
 
             // Id, user and size: the whole document has arrived, not only its first block.
             Assert.True(expected > 100_000);
             var job = Assert.Single(GetJobs(queue));
             Assert.InRange(int.Parse(job.Split(' ', StringSplitOptions.RemoveEmptyEntries)[2]), expected - 1024, expected + 2048);
+        });
+    }
+
+    [Fact]
+    public async Task Document_TravelsFromTheServerIntoTheQueue()
+    {
+        var (queue, name) = GetTestQueue();
+        NeedsKeychain();
+        using var app = new TestApp();
+        using var computer = new TestComputer(app);
+        computer.Start(new KeychainTokenProtector(_item), new MacPrintOutput());
+        await computer.PairAsync();
+        computer.Client.SetSharing(name, PrinterSharing.Owner);
+        await computer.StepAsync();
+
+        await WithStoppedQueueAsync(queue, async () =>
+        {
+            var job = await computer.PrintAsync(name);
+            await computer.StepAsync();
+
+            Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+            Assert.Single(GetJobs(queue));
+        });
+    }
+
+    /// <returns>Name of the queue and the name under which users see it.</returns>
+    private static (string Queue, string Name) GetTestQueue()
+    {
+        var queue = Environment.GetEnvironmentVariable(QueueVariable) ?? "";
+        Assert.SkipWhen(queue.Length == 0, $"{QueueVariable} names no queue.");
+        var name = Assert.Single(CupsQueue.GetAll(), q => q.Name == queue).DisplayName;
+        Assert.Contains(name, new MacPrintOutput().GetPrinters());
+        return (queue, name!);
+    }
+
+    private static async Task WithStoppedQueueAsync(string queue, Func<Task> check)
+    {
+        Assert.Empty(GetJobs(queue));
+        Call("/usr/sbin/cupsdisable", queue);
+        try
+        {
+            await check();
         }
         finally
         {

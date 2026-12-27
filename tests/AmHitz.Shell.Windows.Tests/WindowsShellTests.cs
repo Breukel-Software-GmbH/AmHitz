@@ -287,6 +287,73 @@ public sealed class WindowsShellTests : IAsyncLifetime
     });
 
     [Fact]
+    public Task SignOutDuringAHandover_WaitsForItsResult() => InThreadAsync(async () =>
+    {
+        using var app = new TestApp();
+        using var computer = new TestComputer(app);
+        await computer.ReadyAsync();
+        using var window = CreateMainWindow(TestComputer.Address.ToString(),
+            new PrintModule(_ => computer.Client, m => new PrintWindow(m)));
+        window.Show();
+
+        // A view that is still being created cannot be discarded without an error.
+        await TestComputer.WaitAsync(() => window.Controls.OfType<WebView2>().SingleOrDefault()?.CoreWebView2 is not null);
+        computer.Printer.Block(TestComputer.Hall);
+        var job = await computer.PrintAsync();
+        computer.Client.Wake();
+        await TestComputer.WaitAsync(() => !computer.Printer.Prints.IsEmpty);
+
+        // Windows asks every window and then ends the program.
+        var release = Task.Run(async () =>
+        {
+            await Task.Delay(500, Ct);
+            computer.Printer.Release();
+        }, Ct);
+        NativeMethods.SendMessage(window.Handle, NativeMethods.QueryEndSession, 0, 0);
+        Assert.True(release.IsCompleted);
+
+        computer.Start();
+        Assert.Equal(LocalJobStatus.HandedOver, computer.Local(job).Status);
+        await computer.StepAsync();
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+        Assert.Single(computer.Printer.Prints);
+    });
+
+#if NET11_0
+    [Fact]
+    public async Task MissingRuntime_IsExplainedAndEndsTheProgram()
+    {
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "WebView2 ignores the variable in an elevated program.");
+
+        // The sample shell as a process: the variable makes WebView2 look for its runtime in an empty folder.
+        Directory.CreateDirectory(_folder);
+        var start = new System.Diagnostics.ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "AmHitz.Sample.Shell.exe"));
+        start.Environment["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER"] = _folder;
+        using var program = System.Diagnostics.Process.Start(start)!;
+        try
+        {
+            await TestComputer.WaitAsync(() =>
+            {
+                program.Refresh();
+                return program.HasExited || program.MainWindowHandle != 0;
+            });
+            Assert.False(program.HasExited);
+            Assert.Equal("AmHitz Sample", program.MainWindowTitle);
+
+            // Closing the question does not open the download page.
+            program.CloseMainWindow();
+            await program.WaitForExitAsync(Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct);
+            Assert.Equal(1, program.ExitCode);
+        }
+        finally
+        {
+            if (!program.HasExited)
+                program.Kill();
+        }
+    }
+#endif
+
+    [Fact]
     public void WindowCode_DoesNotKnowThePrintModule()
     {
         var source = Path.Combine(Path.GetDirectoryName(SourceFile())!, "..", "..", "src");
@@ -385,12 +452,16 @@ public sealed class WindowsShellTests : IAsyncLifetime
     private static partial class NativeMethods
     {
         public const int Close = 0x0010;
+        public const int QueryEndSession = 0x0011;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         public static extern nint GetLastActivePopup(nint window);
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         public static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
     }
 
     private sealed class TestWindow : IWebHost, IDisposable

@@ -6,6 +6,8 @@
     <OutputType>Exe</OutputType>
     <!-- The tests run through VSTest. -->
     <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <!-- The .NET versions would share one printer queue and disturb each other's windows. -->
+    <TestTfmsInParallel>false</TestTfmsInParallel>
   </PropertyGroup>
 
   <ItemGroup>

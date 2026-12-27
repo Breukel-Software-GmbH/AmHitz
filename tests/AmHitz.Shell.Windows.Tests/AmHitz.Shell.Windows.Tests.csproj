@@ -19,4 +19,9 @@
     <Compile Include="..\Shared\Shell\*.cs" LinkBase="Shared" />
   </ItemGroup>
 
+  <!-- The sample targets only the newest version. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows10.0.19041.0'">
+    <ProjectReference Include="..\..\samples\AmHitz.Sample.Shell\AmHitz.Sample.Shell.csproj" />
+  </ItemGroup>
+
 </Project>

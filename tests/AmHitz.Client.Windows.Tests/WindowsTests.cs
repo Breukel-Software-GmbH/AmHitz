@@ -65,7 +65,21 @@ public sealed class WindowsTests(TestApp app) : IClassFixture<TestApp>, IDisposa
             Assert.Throws<PrintOutputException>(() => output.Print(PdfPrinter, "x", "no PDF"u8.ToArray())).Reason);
         Assert.Equal(JobFailureReason.PrinterMissing,
             Assert.Throws<PrintOutputException>(() => output.Print($"Unknown {Guid.NewGuid():N}", "x", TestPdf.WithPages(1))).Reason);
+        Assert.Equal(JobFailureReason.FileUnreadable,
+            Assert.Throws<PrintOutputException>(() => output.Print(PdfPrinter, "x", TestPdf.Encrypted("secret"))).Reason);
         Assert.False(File.Exists(_file));
+    }
+
+    [Fact]
+    public void RefusalOfThePrintSystem_IsNamedAsSuch()
+    {
+        CreateOutput();
+        var output = new WindowsPrintOutput(Path.Combine(_file, "missing folder", "x.pdf"));
+        var error = Assert.Throws<PrintOutputException>(() => output.Print(PdfPrinter, "x", TestPdf.WithPages(1)));
+
+        // Nothing has reached the printer, so the job may be repeated.
+        Assert.Equal(JobFailureReason.PrinterRejected, error.Reason);
+        Assert.False(string.IsNullOrEmpty(error.Detail));
     }
 
     [Fact]
