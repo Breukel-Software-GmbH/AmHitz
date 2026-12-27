@@ -1,0 +1,40 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.nupkg
+*.snupkg
+
+# Test results
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+
+# IDE and OS
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Local data of the sample application and the clients
+*.db
+*.db-shm
+*.db-wal
+print-jobs/
+
+# Secrets and signing material
+.env
+.env.*
+*.pfx
+*.p12
+*.p8
+*.snk
+appsettings.*.local.json
+
+# Local agent settings
+.claude/settings.local.json

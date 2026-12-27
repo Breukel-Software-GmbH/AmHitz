@@ -1,0 +1,113 @@
+﻿# Print contract, version 1 (draft)
+
+HTTP contract between the server and a print client. The client polls; the server never opens a connection.
+
+## Basics
+
+- Base path of the device endpoints: `/amhitz/print/device`. The host may put a prefix in front. The client gets the server address including that prefix.
+- HTTPS is required except for connections from the same computer. The host can switch this off.
+- JSON in camelCase, enums as strings, times in UTC (ISO 8601).
+- `Authorization: Bearer <device token>` on every call except pairing. Tokens never appear in addresses or logs.
+- `X-AmHitz-Contract: 1` on every call. If the server does not support the version or the header is missing, it answers 400 with `contractUnsupported`. The client then stops printing and asks for an update.
+
+Errors:
+
+```json
+{ "code": "printerNotShared", "detail": null }
+```
+
+`code` is stable and translated by the client. `detail` is optional technical text and never contains a token or code. An unknown code is handled by its HTTP status.
+
+## Device endpoints
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /pairing` (no token) | `code`, `installationId`, `deviceName`, `platform`, `clientVersion` | `deviceId`, `token`, `tokenExpiresAt`, `userName`, `groupName`, `pollIntervalSeconds`, `contract` |
+| `DELETE /pairing` | – | 204 |
+| `POST /token` | – | `token`, `expiresAt` |
+| `PUT /printers` | list of `name`, `sharing` | 204 |
+| `GET /jobs` | – | `pollIntervalSeconds`, `tokenExpiresAt`, `contract`, `jobs` |
+| `POST /jobs/{id}/accept` | – | `downloadToken`, `expiresAt` |
+| `GET /jobs/{id}/file` with `X-AmHitz-Download-Token` | – | PDF |
+| `POST /jobs/{id}/start` | `printRunId`, `sha256` | 204 |
+| `POST /jobs/{id}/receipt` | `handedOver`, `printRunId`, `reason`, `detail` | 204 |
+
+A job contains `id`, `title`, `printer`, `status`, `size`, `sha256`, `expiresAt` and `printRunId`.
+
+- `installationId` is a GUID the client creates once and keeps. `deviceId` identifies the pairing on the server.
+- `platform` is free text for display. The server does not act on it.
+- `sharing`: `none`, `owner` or `group`. New printers start with `none`. Only the user at the client can change it.
+- `PUT /printers` replaces the whole list. Names are unique.
+
+### Pairing and token
+
+- A code has the form `XXXX-XXXX`, works once and is valid for 10 minutes. Only the latest code of a user counts.
+- Pairing the same installation again with the same user and group keeps `deviceId`; the old token stops working at once. Another user or group gets an own entry.
+- After `POST /token` the old token stays valid until the new one is used for the first time. A lost answer locks nobody out.
+- If the user or the group becomes inactive, the token is refused for as long as this lasts.
+- On 401 the client stops polling and asks for a new pairing.
+
+## Job status
+
+| Status | Meaning |
+|---|---|
+| `waiting` | created, not fetched |
+| `accepted` | the client has asked for the file |
+| `started` | the server has confirmed the print run |
+| `handedOver` | the print system of the computer has taken the document |
+| `failed` | finished without a confirmed handover, see `reason` |
+| `expired` | not started in time |
+
+No status says "printed".
+
+Values for `reason`: `outcomeUnknown`, `printerNotShared`, `printerMissing`, `printerRejected`, `fileUnreadable`, `fileMissing`, `tooManyDownloads`, `deviceRemoved`, `other`.
+
+`outcomeUnknown` must be shown prominently: the document may be lying in the printer. A later receipt still corrects the job.
+
+## No duplicate print
+
+The server accepts `start` for a job with **one** `printRunId` only. For the client:
+
+1. Create a new `printRunId` and **store it permanently** before calling `start`.
+2. Print only after the 204. If the answer was lost, repeat the call with the same id.
+3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it.
+4. A job that arrives **with** a `printRunId` has already been started. Never print it. Send only the receipt: `handedOver: true` if the local store says so, otherwise `false` with `outcomeUnknown`.
+
+If something fails before `start`, the client sends a receipt with `handedOver: false`, without `printRunId`, and with a reason. If no receipt arrives within five minutes after the start, the server sets `failed` with `outcomeUnknown`.
+
+## Status codes
+
+| Code | Meaning | Client |
+|---|---|---|
+| 400 | invalid data, wrong checksum, unsupported contract | do not repeat unchanged; load again after a wrong checksum |
+| 401 | token invalid, expired or revoked | stop polling, pair again |
+| 403 | not allowed: wrong code, sharing withdrawn, download token used, no HTTPS | show the reason |
+| 404 | job does not belong to this device | drop it |
+| 409 | already started or finished | do not print |
+| 410 | expired or file gone | drop it |
+| 423 | the host's write gate refuses at the moment | keep polling with growing intervals |
+| 429 | too many attempts | wait at least one minute |
+| 503 | overloaded | repeat later |
+
+After network and server errors the client doubles its interval up to 60 seconds. The first success resets it.
+
+## User endpoints
+
+Optional; the host decides whether to map them. Base path `/amhitz/print`. They need a signed-in user, and changing calls also need the header `X-AmHitz-Request: 1` as protection against cross-site requests.
+
+| Call | Purpose |
+|---|---|
+| `GET /targets` | active printers the user may use |
+| `GET /jobs` | the user's own jobs |
+| `POST /jobs/upload?deviceId=&printer=&idempotencyKey=&title=` | print an uploaded PDF. The target is in the query so that it is checked before the body is read. |
+| `POST /jobs/test-page` | print the test page |
+| `POST /pairing-codes` | create a code |
+| `GET /devices`, `DELETE /devices/{id}` | the user's own devices |
+
+An upload that is too large is answered with 413. The same `idempotencyKey` returns the existing job instead of a second one.
+
+There is no endpoint for the application's own documents, because only the application knows them. It creates those jobs in its own code, see the [public API](public-api.md).
+
+## Changes to the contract
+
+New optional fields, reason codes and error codes do not need a new version. A changed meaning, a changed type or a removed field does.
