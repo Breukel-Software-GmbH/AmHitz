@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,10 @@ internal sealed class PrintService(
     TimeProvider time) : IPrintService, IPrintDevices
 {
     private const int ShownJobs = 50;
+
+    /// <summary>Jobs that are being created, with their device. They count towards the limit of open jobs.</summary>
+    private readonly ConcurrentDictionary<Guid, Guid> _creating = new();
+    private readonly SemaphoreSlim _counting = new(1, 1);
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 
@@ -133,14 +138,50 @@ internal sealed class PrintService(
             throw new AmHitzException(ErrorCode.PrinterUnavailable);
         }
 
-        if (await db.Jobs.Where(JobRules.IsOpenInDatabase).CountAsync(j => j.DeviceId == device.Id, ct) >= options.Value.MaxOpenJobsPerDevice)
-            throw new AmHitzException(ErrorCode.TooManyWaitingJobs);
+        var id = Guid.CreateVersion7();
+        await ReserveAsync(db, device.Id, id, ct);
+        try
+        {
+            return await CreateJobAsync(db, id, user, device, request, title, source, createFile, ct);
+        }
+        finally
+        {
+            // From here on the job itself counts, if it was stored.
+            _creating.TryRemove(id, out _);
+        }
+    }
+
+    /// <summary>Counting and setting aside is one step, so that simultaneous requests cannot take the same place.</summary>
+    private async Task ReserveAsync(ContextLease db, Guid deviceId, Guid jobId, CancellationToken ct)
+    {
+        await _counting.WaitAsync(ct);
+        try
+        {
+            // In this order: a job that leaves the list meanwhile is already in the database.
+            var creating = _creating.Where(c => c.Value == deviceId).Select(c => c.Key).ToList();
+            var open = await db.Jobs.Where(JobRules.IsOpenInDatabase).Where(j => j.DeviceId == deviceId).Select(j => j.Id).ToListAsync(ct);
+            if (open.Union(creating).Count() >= options.Value.MaxOpenJobsPerDevice)
+                throw new AmHitzException(ErrorCode.TooManyWaitingJobs);
+
+            _creating[jobId] = deviceId;
+        }
+        finally
+        {
+            _counting.Release();
+        }
+    }
+
+    private async Task<PrintJobInfo> CreateJobAsync(ContextLease db, Guid id, AmHitzUser user, PrintDevice device, PrintRequest request,
+        string title, PrintJobSource source, Func<PrintDevice, Task<StoredFile>> createFile, CancellationToken ct)
+    {
         files.EnsureSpace();
 
+        var identity = user.Identity;
         var file = await createFile(device);
         var created = Now;
         var job = new PrintJob
         {
+            Id = id,
             GroupId = identity.GroupId,
             UserId = identity.UserId,
             UserName = AmHitzText.Clean(user.DisplayName, 200),

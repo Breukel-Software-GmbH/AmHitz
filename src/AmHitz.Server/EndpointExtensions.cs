@@ -43,7 +43,7 @@ public static class EndpointExtensions
             return Results.NoContent();
         });
         paired.MapPost("/token", async (HttpContext http, CancellationToken ct)
-            => Json(await Devices(http).RenewTokenAsync(http.DeviceId(), ct)));
+            => Json(await Devices(http).RenewTokenAsync(http.DeviceId(), http.DeviceToken()!, ct)));
         paired.MapPut("/printers", async (HttpContext http, CancellationToken ct) =>
         {
             await Devices(http).SetPrintersAsync(http.DeviceId(), await ReadAsync<List<PrinterShare>>(http), ct);

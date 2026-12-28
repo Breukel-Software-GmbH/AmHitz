@@ -29,9 +29,25 @@ internal sealed class DeviceService(
     /// <param name="origin">Address of the caller, to slow down guessing codes.</param>
     public async Task<PairingResponse> PairAsync(PairingRequest request, string origin, CancellationToken ct)
     {
-        if (codes.IsBlocked(origin))
+        // Counted before anything else, so that simultaneous attempts cannot pass the limit together.
+        if (codes.CountAttempt(origin) is not { } attempt)
             throw new AmHitzException(ErrorCode.TooManyPairingAttempts);
 
+        try
+        {
+            var response = await RedeemAsync(request, ct);
+            codes.Withdraw(origin, attempt);
+            return response;
+        }
+        catch (Exception ex) when (ex is not AmHitzException { Code: ErrorCode.PairingCodeInvalid })
+        {
+            codes.Withdraw(origin, attempt);
+            throw;
+        }
+    }
+
+    private async Task<PairingResponse> RedeemAsync(PairingRequest request, CancellationToken ct)
+    {
         var name = AmHitzText.Clean(request.DeviceName, 100);
         if (name.Length == 0 || request.InstallationId == Guid.Empty)
             throw new AmHitzException(ErrorCode.InvalidRequest);
@@ -39,26 +55,26 @@ internal sealed class DeviceService(
         await host.EnsureAllowedAsync(AmHitzOperation.Pair, ct);
 
         if (codes.Redeem(request.Code ?? string.Empty) is not { } user)
-        {
-            codes.CountFailure(origin);
             throw new AmHitzException(ErrorCode.PairingCodeInvalid);
-        }
 
         var identity = user.Identity;
         if (!await host.IsActiveAsync(identity, ct))
             throw new AmHitzException(ErrorCode.UserInactive);
 
         var token = Tokens.Create();
-        PrintDevice device;
-        try
+        PrintDevice? device = null;
+        for (var attempt = 1; device is null; attempt++)
         {
-            device = await SaveDeviceAsync(request, name, identity, token, ct);
-        }
-        catch (DbUpdateException)
-        {
-            // Two pairings of the same installation at once: the unique index lets only one create the entry. The other
-            // one renews it, as if it had come later. Any other cause fails again.
-            device = await SaveDeviceAsync(request, name, identity, token, ct);
+            try
+            {
+                device = await SaveDeviceAsync(request, name, identity, token, ct);
+            }
+            catch (DbUpdateException) when (attempt < MaxAttempts)
+            {
+                // Two pairings of the same installation at once: the unique index lets only one create the entry. The
+                // other one renews it, as if it had come later. The same applies if the token has just been renewed.
+                // Any other cause fails again.
+            }
         }
 
         logger.LogInformation("AmHitz: device {DeviceId} paired.", device.Id);
@@ -102,6 +118,11 @@ internal sealed class DeviceService(
     public async Task<Guid?> AuthenticateAsync(string token, CancellationToken ct)
     {
         var hash = Tokens.Hash(token);
+        return await RepeatAsync(() => AuthenticateOnceAsync(hash, ct));
+    }
+
+    private async Task<Guid?> AuthenticateOnceAsync(string hash, CancellationToken ct)
+    {
         var now = Now;
         await using var db = await host.OpenAsync(ct);
         var device = await db.Devices.AsTracking().FirstOrDefaultAsync(d => d.RevokedAt == null
@@ -122,17 +143,26 @@ internal sealed class DeviceService(
         return device.Id;
     }
 
-    public async Task<DeviceTokenResponse> RenewTokenAsync(Guid deviceId, CancellationToken ct)
+    /// <param name="current">Token of the caller. If another one applies by now, the device was paired again, and the
+    /// caller gets no successor.</param>
+    public async Task<DeviceTokenResponse> RenewTokenAsync(Guid deviceId, string current, CancellationToken ct)
     {
         await host.EnsureAllowedAsync(AmHitzOperation.UpdateDevice, ct);
-        await using var db = await host.OpenAsync(ct);
-        var device = await FindAsync(db.Devices.AsTracking(), deviceId, ct);
-        var token = Tokens.Create();
-        var expires = Now.AddDays(options.Value.DeviceTokenDays);
-        device.NextTokenHash = Tokens.Hash(token);
-        device.NextTokenExpiresAt = expires;
-        await db.SaveAsync(ct);
-        return new DeviceTokenResponse(token, expires);
+        var hash = Tokens.Hash(current);
+        return await RepeatAsync(async () =>
+        {
+            await using var db = await host.OpenAsync(ct);
+            var device = await FindAsync(db.Devices.AsTracking(), deviceId, ct);
+            if (device.TokenHash != hash)
+                throw new AmHitzException(ErrorCode.DeviceTokenInvalid);
+
+            var token = Tokens.Create();
+            var expires = Now.AddDays(options.Value.DeviceTokenDays);
+            device.NextTokenHash = Tokens.Hash(token);
+            device.NextTokenExpiresAt = expires;
+            await db.SaveAsync(ct);
+            return new DeviceTokenResponse(token, expires);
+        });
     }
 
     /// <summary>Regular poll. It also shows that the device is active.</summary>
@@ -175,15 +205,20 @@ internal sealed class DeviceService(
         }
 
         await host.EnsureAllowedAsync(AmHitzOperation.UpdateDevice, ct);
-        await using var db = await host.OpenAsync(ct);
-        var device = await FindAsync(db.Devices.AsTracking(), deviceId, ct);
         var json = JsonSerializer.Serialize(printers, PrintContract.Json);
-        if (device.PrintersJson == json)
-            return;
+        var changedGroup = await RepeatAsync(async () =>
+        {
+            await using var db = await host.OpenAsync(ct);
+            var device = await FindAsync(db.Devices.AsTracking(), deviceId, ct);
+            if (device.PrintersJson == json)
+                return null;
 
-        device.PrintersJson = json;
-        await db.SaveAsync(ct);
-        activity.RaiseChanged(device.GroupId);
+            device.PrintersJson = json;
+            await db.SaveAsync(ct);
+            return device.GroupId;
+        });
+        if (changedGroup is not null)
+            activity.RaiseChanged(changedGroup);
     }
 
     /// <summary>
@@ -287,15 +322,13 @@ internal sealed class DeviceService(
     public async Task RevokeAsync(Guid deviceId, AmHitzIdentity? owner, CancellationToken ct)
     {
         await host.EnsureAllowedAsync(AmHitzOperation.RevokeDevice, ct);
-        List<Guid> open;
-        string groupId;
-        await using (var db = await host.OpenAsync(ct))
+        var (groupId, open) = await RepeatAsync(async () =>
         {
+            await using var db = await host.OpenAsync(ct);
             var device = await db.Devices.AsTracking().FirstOrDefaultAsync(d => d.Id == deviceId && d.RevokedAt == null, ct);
             if (device is null || owner is not null && JobRules.Owner(device) != owner)
                 throw new AmHitzException(ErrorCode.DeviceNotFound);
 
-            groupId = device.GroupId;
             device.RevokedAt = Now;
             device.TokenHash = string.Empty;
             device.NextTokenHash = null;
@@ -305,12 +338,12 @@ internal sealed class DeviceService(
             activity.Forget(deviceId);
             logger.LogInformation("AmHitz: device {DeviceId} revoked.", deviceId);
 
-            open = await db.Jobs.AsNoTracking()
+            return (device.GroupId, await db.Jobs.AsNoTracking()
                 .Where(JobRules.IsOpenInDatabase)
                 .Where(j => j.DeviceId == deviceId && j.PrintRunId == null)
                 .Select(j => j.Id)
-                .ToListAsync(ct);
-        }
+                .ToListAsync(ct));
+        });
 
         foreach (var jobId in open)
         {
@@ -363,6 +396,28 @@ internal sealed class DeviceService(
             }
 
             return refused is null ? job : throw refused;
+        }
+    }
+
+    /// <summary>
+    /// Changes of a device. The hashes of its tokens are concurrency tokens: if another call was faster, the decision is
+    /// made again with the new state.
+    /// </summary>
+    private static async Task<T> RepeatAsync<T>(Func<Task<T>> change)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await change();
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < MaxAttempts)
+            {
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new AmHitzException(ErrorCode.ConcurrentChange);
+            }
         }
     }
 

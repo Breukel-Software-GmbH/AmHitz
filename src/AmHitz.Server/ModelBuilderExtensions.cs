@@ -63,8 +63,9 @@ public static class ModelBuilderExtensions
         devices.Property(d => d.Name).IsRequired().HasMaxLength(100);
         devices.Property(d => d.Platform).HasMaxLength(40);
         devices.Property(d => d.ClientVersion).HasMaxLength(40);
-        devices.Property(d => d.TokenHash).IsRequired().HasMaxLength(64);
-        devices.Property(d => d.NextTokenHash).HasMaxLength(64);
+        // A token may only be replaced by a call that knows the current state, otherwise a former pairing could come back.
+        devices.Property(d => d.TokenHash).IsRequired().HasMaxLength(64).IsConcurrencyToken();
+        devices.Property(d => d.NextTokenHash).HasMaxLength(64).IsConcurrencyToken();
         devices.Property(d => d.PrintersJson).IsRequired();
         devices.HasIndex(d => new { d.GroupId, d.UserId, d.InstallationId }).IsUnique();
 

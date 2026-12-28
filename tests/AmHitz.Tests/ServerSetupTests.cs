@@ -97,15 +97,105 @@ public sealed class ServerSetupTests
         var slow = new ReferenceClient(app.CreateClient());
         var fast = new ReferenceClient(app.CreateClient()) { InstallationId = slow.InstallationId };
         var code = await world.PairingCodeAsync(user);
-        app.BeforeNewDevice = async () => await fast.PairAsync(await world.PairingCodeAsync(user));
+        app.Before[EntityState.Added] = async () => await fast.PairAsync(await world.PairingCodeAsync(user));
 
         await slow.PairAsync(code);
 
-        Assert.Null(app.BeforeNewDevice);
+        Assert.Empty(app.Before);
         Assert.Equal(fast.Id, slow.Id);
         Assert.Equal(1, await world.DbAsync(db => db.Devices.CountAsync(Ct)));
         await slow.PollAsync();
         Assert.Equal(HttpStatusCode.Unauthorized, (await fast.TryPollAsync()).StatusCode);
+    }
+
+    /// <summary>A new pairing ends the former one, whatever the former client is doing with its tokens at that moment.</summary>
+    [Fact]
+    public async Task PairingWhileTheNewTokenIsUsedForTheFirstTime_EndsTheFormerPairing()
+    {
+        using var app = new OverlapApp();
+        var (former, fresh, code) = await RepairAsync(app);
+        var renewed = await RenewAsync(former);
+        app.Before[EntityState.Modified] = async () => await fresh.PairAsync(code);
+
+        former.Token = renewed;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await former.TryPollAsync()).StatusCode);
+
+        Assert.Empty(app.Before);
+        await fresh.PollAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await former.TryPollAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task PairingWhileTheTokenIsRenewed_GivesTheFormerPairingNoSuccessor()
+    {
+        using var app = new OverlapApp();
+        var (former, fresh, code) = await RepairAsync(app);
+        app.Before[EntityState.Modified] = async () => await fresh.PairAsync(code);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await former.SendAsync(HttpMethod.Post, "token")).StatusCode);
+
+        Assert.Empty(app.Before);
+        await fresh.PollAsync();
+        Assert.Null(await new TestWorld(app).DbAsync(db => db.Devices.Select(d => d.NextTokenHash).SingleAsync(Ct)));
+    }
+
+    [Fact]
+    public async Task TokenRenewedWhilePairing_DoesNotSurviveIt()
+    {
+        using var app = new OverlapApp();
+        var (former, fresh, code) = await RepairAsync(app);
+        var renewed = string.Empty;
+        app.Before[EntityState.Modified] = async () => renewed = await RenewAsync(former);
+
+        await fresh.PairAsync(code);
+
+        Assert.Empty(app.Before);
+        former.Token = renewed;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await former.TryPollAsync()).StatusCode);
+        await fresh.PollAsync();
+    }
+
+    private static async Task<(ReferenceClient Former, ReferenceClient Fresh, string Code)> RepairAsync(TestApp app)
+    {
+        var world = new TestWorld(app);
+        var user = await world.NewUserAsync();
+        var former = await world.PairedClientAsync(user, Office);
+        return (former, new ReferenceClient(app.CreateClient()) { InstallationId = former.InstallationId }, await world.PairingCodeAsync(user));
+    }
+
+    private static async Task<string> RenewAsync(ReferenceClient client)
+        => (await TestWorld.ReadAsync<DeviceTokenResponse>(await client.SendAsync(HttpMethod.Post, "token"))).Token;
+
+    [Fact]
+    public async Task SimultaneousPairingAttempts_CannotPassTheLimitTogether()
+    {
+        const int Attempts = 15;
+        using var app = new TestApp();
+        var limit = new AmHitzServerOptions().MaxPairingAttemptsPerMinute;
+        var client = new ReferenceClient(app.CreateClient());
+
+        // Attempts that fail for another reason do not count.
+        app.Gate.Refused = o => o == AmHitzOperation.Pair;
+        for (var i = 0; i <= limit; i++)
+            Assert.Equal(HttpStatusCode.Locked, (await client.TryPairAsync("WRONG")).StatusCode);
+        app.Gate.Refused = _ => false;
+
+        var waiting = 0;
+        var go = new TaskCompletionSource();
+        app.Gate.Asked = operation =>
+        {
+            if (operation != AmHitzOperation.Pair)
+                return Task.CompletedTask;
+            Interlocked.Increment(ref waiting);
+            return go.Task;
+        };
+        var attempts = Enumerable.Range(0, Attempts).Select(_ => client.TryPairAsync("WRONG")).ToList();
+        await TestComputer.WaitAsync(() => Volatile.Read(ref waiting) + attempts.Count(a => a.IsCompleted) == Attempts);
+        go.SetResult();
+
+        var codes = (await Task.WhenAll(attempts)).Select(r => r.StatusCode).ToList();
+        Assert.Equal(limit, codes.Count(c => c == HttpStatusCode.Forbidden));
+        Assert.Equal(Attempts - limit, codes.Count(c => c == HttpStatusCode.TooManyRequests));
     }
 
     [Theory]
@@ -134,6 +224,80 @@ public sealed class ServerSetupTests
         await TestWorld.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, ErrorCode.StorageFull,
             await world.TryPrintAsync(user, client.Id, Office.Name));
     }
+
+    [Fact]
+    public async Task Storage_IsNotExceededByFilesThatAreBeingWritten()
+    {
+        const int Large = 600 * 1024;
+        using var app = new SmallStorageApp();
+        var world = new TestWorld(app);
+        var user = await world.NewUserAsync();
+        var client = await world.PairedClientAsync(user, Office);
+        var written = new TaskCompletionSource();
+        var go = new TaskCompletionSource();
+
+        var first = PrintAsync(app, user, client.Id, async stream =>
+        {
+            await stream.WriteAsync(Pdf(Large), Ct);
+            written.SetResult();
+            await go.Task;
+        });
+        await written.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        var error = await Assert.ThrowsAsync<AmHitzException>(
+            () => PrintAsync(app, user, client.Id, stream => stream.WriteAsync(Pdf(Large), Ct).AsTask()));
+        Assert.Equal(ErrorCode.StorageFull, error.Code);
+        // What the refused one had set aside is free again.
+        await PrintAsync(app, user, client.Id, stream => stream.WriteAsync(Pdf(100 * 1024), Ct).AsTask());
+
+        go.SetResult();
+        await first;
+        // A single file does not fit into the rest either.
+        error = await Assert.ThrowsAsync<AmHitzException>(
+            () => PrintAsync(app, user, client.Id, stream => stream.WriteAsync(Pdf(Large), Ct).AsTask()));
+        Assert.Equal(ErrorCode.StorageFull, error.Code);
+        Assert.Equal(700 * 1024, world.Files().Sum(f => new FileInfo(f).Length));
+
+        static byte[] Pdf(int size)
+        {
+            var file = new byte[size];
+            "%PDF-"u8.CopyTo(file);
+            return file;
+        }
+    }
+
+    [Fact]
+    public async Task LastPlaceForAJob_IsGivenOnlyOnce()
+    {
+        using var app = new FewJobsApp();
+        var world = new TestWorld(app);
+        var user = await world.NewUserAsync();
+        var client = await world.PairedClientAsync(user, Office);
+        await world.PrintAsync(user, client.Id, Office.Name);
+        var started = new TaskCompletionSource();
+        var go = new TaskCompletionSource();
+
+        var slow = PrintAsync(app, user, client.Id, async _ =>
+        {
+            started.SetResult();
+            await go.Task;
+            throw new InvalidOperationException("report failed");
+        });
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        await TestWorld.AssertRefusedAsync(HttpStatusCode.TooManyRequests, ErrorCode.TooManyWaitingJobs,
+            await world.TryPrintAsync(user, client.Id, Office.Name));
+
+        // A failed job gives its place back.
+        go.SetResult();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => slow);
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => world.TryPrintAsync(user, client.Id, Office.Name)));
+        Assert.Single(responses, r => r.IsSuccessStatusCode);
+        Assert.Equal(2, (await client.PollAsync()).Count);
+    }
+
+    private static Task<PrintJobInfo> PrintAsync(TestApp app, TestUser user, Guid deviceId, Func<Stream, Task> write)
+        => app.Services.GetRequiredService<IPrintService>().PrintAsync(new AmHitzUser(user.Identity, user.Name, ""),
+            new PrintRequest(deviceId, Office.Name, Guid.NewGuid(), "x"), (stream, _) => write(stream), Ct);
 
     [Fact]
     public Task GuidColumns_WorkOnSqlite() => PrintAndDeleteAsync(new GuidKeyApp());
@@ -208,6 +372,11 @@ public sealed class ServerSetupTests
         }
     }
 
+    private sealed class FewJobsApp : TestApp
+    {
+        protected override void Configure(AmHitzServerOptions options) => options.MaxOpenJobsPerDevice = 2;
+    }
+
     private sealed class UnreachableOnce(HostAccess inner, IServiceScopeFactory scopes) : HostAccess(scopes)
     {
         private bool _failed;
@@ -223,8 +392,8 @@ public sealed class ServerSetupTests
 
     private sealed class OverlapApp : TestApp
     {
-        /// <summary>Runs once, before the next new device is saved.</summary>
-        public Func<Task>? BeforeNewDevice { get; set; }
+        /// <summary>Runs once, before the next new or changed device is saved.</summary>
+        public Dictionary<EntityState, Func<Task>> Before { get; } = [];
 
         protected override void AddDatabase(IServiceCollection services) => services.AddDbContext<TestDb>(o => o
             .UseSqlite($"Data Source={Path.Combine(Folder, "test.db")}").AddInterceptors(new Interceptor(this)));
@@ -234,11 +403,8 @@ public sealed class ServerSetupTests
             public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
                 DbContextEventData data, InterceptionResult<int> result, CancellationToken ct = default)
             {
-                if (app.BeforeNewDevice is { } action && data.Context!.ChangeTracker.Entries<PrintDevice>().Any(e => e.State == EntityState.Added))
-                {
-                    app.BeforeNewDevice = null;
+                if (data.Context!.ChangeTracker.Entries<PrintDevice>().FirstOrDefault() is { } device && app.Before.Remove(device.State, out var action))
                     await action();
-                }
 
                 return result;
             }
