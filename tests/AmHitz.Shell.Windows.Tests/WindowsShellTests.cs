@@ -87,6 +87,15 @@ public sealed class WindowsShellTests : IAsyncLifetime
         await window.WaitAsync("answers.length === 1");
     });
 
+    [Fact]
+    public Task ForeignFrame_GetsNoPermission() => InWindowAsync(async window =>
+    {
+        // Error 1 is a refusal; a question to the user would stay open.
+        await window.OpenAsync(_own.Address + "frame?target=" + Uri.EscapeDataString(_foreign.Address + "locate"));
+        await window.WaitAsync("fromFrame.length === 1");
+        Assert.Equal("[\"error 1\"]", await window.JsAsync("fromFrame"));
+    });
+
     [Theory]
     [InlineData("location.href = '{0}'", false, false)]
     [InlineData("location.href = '{0}'", true, true)]

@@ -80,6 +80,12 @@ internal sealed class TestPages(X509Certificate2? certificate = null) : IAsyncDi
                 setTimeout(() => parent.postMessage({ answers: answers.length, amhitz: 'amhitz' in window }, '*'), 500);
             </script>
             """));
+        _app.MapGet("/locate", () => Html(
+            """
+            <script>
+                navigator.geolocation.getCurrentPosition(() => parent.postMessage('allowed', '*'), e => parent.postMessage(`error ${e.code}`, '*'));
+            </script>
+            """));
         _app.MapGet("/redirect", (string target) => Results.Redirect(target));
         _app.MapGet("/file", async (HttpContext context, int pause = 0) =>
         {

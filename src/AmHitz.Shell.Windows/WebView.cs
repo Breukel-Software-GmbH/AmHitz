@@ -73,6 +73,7 @@ internal static class WebView
         // A certificate that is not accepted cannot be clicked away.
         web.ServerCertificateErrorDetected += (_, e) => e.Action = CoreWebView2ServerCertificateErrorAction.Cancel;
 
+        // For a frame WebView2 names the main document. Frames get only what the page passes on with "allow", as in any browser.
         web.PermissionRequested += (_, e) =>
         {
             if (!boundary.IsAllowed(e.Uri))
