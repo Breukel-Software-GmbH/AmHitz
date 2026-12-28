@@ -55,6 +55,7 @@ dotnet test tests/AmHitz.Shell.Mac.Tests
 - `AMHITZ_TEST_SQLSERVER` holds a connection string without a database. The test creates its own database and deletes it. Without the variable it is skipped.
 - `AMHITZ_TEST_QUEUE` names a print queue on the Mac. The test stops the queue, checks what has arrived and cancels it, so nothing is printed.
 - `scripts/smoke/Test-Packages.ps1` packs everything and uses the packages in new projects outside of the repository.
+- `scripts/smoke/Test-Publishing.ps1` tests the rules for publishing with made-up packages. Nothing leaves the computer.
 - CI runs all of this on Windows and macOS. There a skipped test counts as a failure, so that no gap goes unnoticed. Text-only changes do not start it.
 
 ## Documentation

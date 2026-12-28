@@ -40,6 +40,9 @@ jobs:
       - name: Build
         id: build
         run: dotnet build AmHitz.slnx
+      - name: Test the rules for publishing
+        if: ${{ !cancelled() }}
+        run: ./scripts/smoke/Test-Publishing.ps1
       - name: Start SQL Server LocalDB
         run: sqllocaldb start MSSQLLocalDB
       - name: Test contracts, server, client and console

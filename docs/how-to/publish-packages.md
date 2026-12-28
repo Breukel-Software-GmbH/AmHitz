@@ -19,18 +19,23 @@ The workflow uses [trusted publishing](https://learn.microsoft.com/nuget/nuget-o
    | Workflow file | `publish.yml` |
    | Environment | `nuget` |
 
-3. On GitHub, under **Settings > Environments**, create the environment `nuget` and allow only the branch `main`. Add yourself as a required reviewer, so that every publication waits for your approval.
+3. On GitHub, under **Settings > Environments**, create the environment `nuget` and allow only the branch `main`. Add yourself as a required reviewer. **Without a reviewer nothing waits**, and the packages are published before anyone has checked them.
 4. On GitHub, under **Settings > Secrets and variables > Actions > Variables**, create `NUGET_USER` with the profile name on nuget.org of the person who created the policy, not the email address.
 
 ## Publish a version
 
-1. Start **Publish packages** under **Actions** with the version, for example `0.1.0-preview.1`, and without **Publish**. Check the packages in the artifact `packages`.
-2. Start it again on `main` with the same version and with **Publish**.
-3. Tag the commit from which the workflow ran:
+1. Start **Publish packages** under **Actions** on `main` with the version, for example `0.1.0-preview.1`, and with **Publish**. After tests and packing, the run waits for your approval.
+2. Check the packages in the artifact `packages` of this run. The summary of the run shows the commit and the checksums; the same values are in `manifest.json` in the artifact.
+3. Approve the job **Publish on nuget.org**. It publishes exactly these packages, without building again. To discard them, reject the job.
+4. Tag the commit from which the workflow ran:
 
    ```powershell
    git tag -a v0.1.0-preview.1 <commit> -m "AmHitz release 0.1.0-preview.1"
    git push origin v0.1.0-preview.1
    ```
 
-If publishing was interrupted, run the failed job again. Packages that have already arrived are skipped.
+Without **Publish**, the workflow only tests and packs. Another run builds new packages, so checking those says nothing about the ones that are published.
+
+If publishing was interrupted, choose **Re-run failed jobs** in the same run. It uses the same packages and sends only the missing ones. If nuget.org refuses a package because it already exists, wait a few minutes until it is shown there, and try again. Do not start a new run with the same version: its packages come from another build and are refused.
+
+`scripts/smoke/Test-Publishing.ps1` tests these rules with made-up packages.
