@@ -5,9 +5,16 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>aspnetcore;blazor;printing;print-client;desktop;webview;windows;macos</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Self-explanatory public members and parameters need no comment. -->
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- One page for all packages on nuget.org. Links in it must be absolute. -->
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 
 </Project>

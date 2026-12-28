@@ -6,12 +6,14 @@ on:
     paths-ignore: ['**.md', LICENSE, THIRD-PARTY-NOTICES]
   pull_request:
   workflow_dispatch:
+  # publish.yml runs the same tests before it publishes.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
