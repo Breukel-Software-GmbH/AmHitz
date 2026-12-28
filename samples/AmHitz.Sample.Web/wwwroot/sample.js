@@ -49,20 +49,42 @@ async function refresh() {
   if (!targets.length) select.append(element('option', 'No shared printer'));
   for (const id of ['target', 'document', 'test-page', 'file']) byId(id).disabled = !targets.length;
 
-  byId('devices').replaceChildren(...devices.map(d => {
-    const item = element('li', `${d.name} – ${d.isActive ? 'connected' : 'not connected'} `);
-    const remove = element('button', 'Remove');
-    remove.onclick = () => run(() => call(`${api}/devices/${d.id}`, { method: 'DELETE' }));
-    item.append(remove);
-    return item;
-  }));
+  showDevices(devices);
 
   byId('jobs').replaceChildren(...jobs.map(j => {
     const row = document.createElement('tr');
-    const status = statusText[j.status] + (j.message ? `: ${j.message}` : '');
-    row.append(...[new Date(j.createdAt).toLocaleTimeString(), j.title, j.printer, status].map(t => element('td', t)));
+    row.append(...[new Date(j.createdAt).toLocaleTimeString(), j.title, j.printer].map(t => element('td', t)));
+    const status = document.createElement('td');
+    status.append(element('span', statusText[j.status] + (j.message ? `: ${j.message}` : '')));
+    status.firstChild.className = `status ${{ handedOver: 'good', failed: 'bad', expired: 'bad' }[j.status] ?? ''}`;
+    row.append(status);
     return row;
   }));
+  byId('no-jobs').hidden = jobs.length > 0;
+  document.querySelector('table').hidden = !jobs.length;
+}
+
+// Runs every two seconds: an entry that stays keeps its elements, otherwise its button would lose the focus.
+function showDevices(devices) {
+  const list = byId('devices');
+  for (const item of [...list.children]) {
+    if (!devices.some(d => d.id === item.dataset.id)) item.remove();
+  }
+  devices.forEach((d, index) => {
+    let item = [...list.children].find(i => i.dataset.id === d.id);
+    if (!item) {
+      const remove = element('button', 'Remove');
+      remove.setAttribute('aria-label', `Remove ${d.name}`);
+      remove.onclick = () => run(() => call(`${api}/devices/${d.id}`, { method: 'DELETE' }));
+      item = document.createElement('li');
+      item.dataset.id = d.id;
+      item.append(document.createElement('span'), remove);
+    }
+    const text = `${d.name} – ${d.isActive ? 'connected' : 'not connected'}`;
+    item.firstChild.className = `status ${d.isActive ? 'good' : ''}`;
+    if (item.firstChild.textContent !== text) item.firstChild.textContent = text;
+    if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
+  });
 }
 
 // One key for each intended print: if the browser repeats the call, it does not print twice.
@@ -112,21 +134,36 @@ async function refreshComputer() {
     : status.deviceId ? `${shell.deviceName} is paired with another account.`
     : `${shell.deviceName} is not paired.`;
   byId('pair-computer').hidden = isMine;
-  byId('printers').replaceChildren(...(isMine ? status.printers : []).map(p => {
-    const item = element('li', '');
-    const label = element('label', `${p.name} `);
-    const select = document.createElement('select');
-    for (const [value, text] of Object.entries(sharingText)) {
-      const option = element('option', text);
-      option.value = value;
-      select.append(option);
+  showPrinters(isMine ? status.printers : []);
+}
+
+// Called after every change of a sharing: the list that was just used must keep its place and the focus.
+function showPrinters(printers) {
+  const list = byId('printers');
+  const sorted = [...printers].sort((a, b) => a.name.localeCompare(b.name));
+  for (const item of [...list.children]) {
+    if (!sorted.some(p => p.name === item.dataset.name)) item.remove();
+  }
+  sorted.forEach((p, index) => {
+    let item = [...list.children].find(i => i.dataset.name === p.name);
+    if (!item) {
+      const label = document.createElement('label');
+      label.append(element('span', p.name));
+      const select = document.createElement('select');
+      for (const [value, text] of Object.entries(sharingText)) {
+        const option = element('option', text);
+        option.value = value;
+        select.append(option);
+      }
+      select.onchange = () => run(() => amhitz.invoke('printing.setSharing', { printer: p.name, sharing: select.value }));
+      label.append(select);
+      item = document.createElement('li');
+      item.dataset.name = p.name;
+      item.append(label);
     }
-    select.value = p.sharing;
-    select.onchange = () => run(() => amhitz.invoke('printing.setSharing', { printer: p.name, sharing: select.value }));
-    label.append(select);
-    item.append(label);
-    return item;
-  }));
+    item.querySelector('select').value = p.sharing;
+    if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
+  });
 }
 
 byId('pair-computer').onclick = () => run(async () => {
@@ -142,6 +179,7 @@ byId('pair-computer').onclick = () => run(async () => {
 byId('employee').onchange = event => run(async () => {
   await call(`/sample/sign-in/${event.target.value}`, { method: 'POST' });
   byId('code').textContent = '';
+  byId('welcome').hidden = true;
   byId('content').hidden = false;
   await refreshComputer();
 });

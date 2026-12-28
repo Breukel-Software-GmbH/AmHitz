@@ -28,7 +28,8 @@ using (var scope = app.Services.CreateScope())
 
 app.UseRequestLocalization("en", "de");
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// After an update, a browser must not combine a former page with a new script.
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache" });
 app.UseAuthentication();
 app.UseAuthorization();
 

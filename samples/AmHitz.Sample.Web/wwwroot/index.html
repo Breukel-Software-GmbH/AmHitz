@@ -8,39 +8,49 @@
 </head>
 <body>
   <header>
-    <h1>AmHitz sample</h1>
-    <label>Employee <select id="employee"></select></label>
+    <div class="bar">
+      <h1>AmHitz sample</h1>
+      <label>Employee <select id="employee"></select></label>
+    </div>
   </header>
+  <p id="welcome">Choose an employee to start.</p>
   <main id="content" hidden>
     <p id="message" role="status"></p>
-    <section>
-      <h2>Print</h2>
-      <label>Printer <select id="target"></select></label>
-      <div class="actions">
-        <button id="document">Delivery note</button>
-        <button id="test-page">Test page</button>
-        <label class="button">PDF file… <input id="file" type="file" accept="application/pdf,.pdf"></label>
-      </div>
-    </section>
-    <section id="computer" hidden>
-      <h2>This computer</h2>
-      <p id="computer-status"></p>
-      <button id="pair-computer">Pair this computer</button>
-      <ul id="printers"></ul>
-    </section>
-    <section>
-      <h2>Print clients</h2>
-      <ul id="devices"></ul>
-      <button id="pair">Create pairing code</button>
-      <output id="code"></output>
-    </section>
-    <section>
-      <h2>Jobs</h2>
-      <table>
-        <thead><tr><th>Time</th><th>Title</th><th>Printer</th><th>Status</th></tr></thead>
-        <tbody id="jobs"></tbody>
-      </table>
-    </section>
+    <div class="column">
+      <section>
+        <h2>Print</h2>
+        <label class="field">Printer <select id="target"></select></label>
+        <div class="actions">
+          <button id="document" class="primary">Delivery note</button>
+          <button id="test-page">Test page</button>
+          <label class="button">PDF file… <input id="file" type="file" accept="application/pdf,.pdf"></label>
+        </div>
+      </section>
+      <section>
+        <h2>Jobs</h2>
+        <table>
+          <thead><tr><th>Time</th><th>Title</th><th>Printer</th><th>Status</th></tr></thead>
+          <tbody id="jobs"></tbody>
+        </table>
+        <p id="no-jobs" class="hint">Nothing has been printed yet.</p>
+      </section>
+    </div>
+    <div class="column">
+      <section id="computer" hidden>
+        <h2>This computer</h2>
+        <p id="computer-status" class="hint"></p>
+        <button id="pair-computer" class="primary">Pair this computer</button>
+        <ul id="printers" class="rows"></ul>
+      </section>
+      <section>
+        <h2>Print clients</h2>
+        <ul id="devices" class="rows"></ul>
+        <div class="actions">
+          <button id="pair">Create pairing code</button>
+          <output id="code"></output>
+        </div>
+      </section>
+    </div>
   </main>
   <script src="sample.js"></script>
 </body>
