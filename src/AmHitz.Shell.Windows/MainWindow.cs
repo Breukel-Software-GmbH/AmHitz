@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 using AmHitz.Shell.Internal;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -12,6 +13,11 @@ namespace AmHitz.Shell.Windows;
 internal sealed class MainWindow : Form, IShellView, IWebHost
 {
     private const int MaxTrayText = 127;
+
+    // HRESULT of ERROR_BUSY: the browser process of a program that was killed still holds the profile.
+    private const int ProfileInUse = unchecked((int)0x800700AA);
+    private const int MaxViewAttempts = 20;
+    private static readonly TimeSpan ViewRetryInterval = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan ViewTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SignOutTimeout = TimeSpan.FromSeconds(4);
@@ -212,9 +218,42 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
     }
 
     /// <summary>Creates the view, at the start and after its browser process has failed.</summary>
-    private Task OpenViewAsync() => _opening = CreateViewAsync();
+    private async Task OpenViewAsync()
+    {
+        try
+        {
+            await (_opening = CreateViewAsync());
+        }
+        catch when (_isClosing)
+        {
+            // The window goes away without a view.
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage(ShellText.Get("StartFailed", _options.AppName), ex.Message);
+            ExitCode = 1;
+            await CloseAsync();
+        }
+    }
 
     private async Task CreateViewAsync()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await TryCreateViewAsync();
+                return;
+            }
+            catch (COMException ex) when (ex.HResult == ProfileInUse && attempt < MaxViewAttempts && !_isClosing)
+            {
+                _environment = null;
+                await Task.Delay(ViewRetryInterval);
+            }
+        }
+    }
+
+    private async Task TryCreateViewAsync()
     {
         _session.Bridge.StartDocument();
         _web?.Dispose();

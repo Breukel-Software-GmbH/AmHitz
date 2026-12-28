@@ -344,6 +344,23 @@ public sealed class WindowsShellTests : IAsyncLifetime
     });
 
     [Fact]
+    public Task ProfileStillInUse_IsWaitedFor() => InThreadAsync(async () =>
+    {
+        // After a crash the browser process of the former program holds this file for a moment.
+        var profile = Directory.CreateDirectory(Path.Combine(_folder, "WebView2", "EBWebView")).FullName;
+        var held = File.Open(Path.Combine(profile, "lockfile"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var window = CreateMainWindow(_own.Address);
+        window.Show();
+        await Task.Delay(1500, Ct);
+        Assert.NotEqual("Test page", window.Text);
+
+        await held.DisposeAsync();
+        await TestComputer.WaitAsync(() => window.Text == "Test page");
+        window.Close();
+        await TestComputer.WaitAsync(() => window.IsDisposed);
+    });
+
+    [Fact]
     public Task SignOutDuringAHandover_WaitsForItsResult() => InThreadAsync(async () =>
     {
         using var app = new TestApp();
