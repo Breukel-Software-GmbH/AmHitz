@@ -41,7 +41,7 @@ internal sealed class WindowsDialogs(string appName, Func<IWin32Window?> owner) 
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Padding = new Padding(12),
         };
-        var field = new TextBox { Text = value, Width = window.LogicalToDeviceUnits(420), AccessibleName = title };
+        var field = new TextBox { Text = value, Width = window.LogicalToDeviceUnits(420), AccessibleName = title, AccessibleDescription = hint };
         var ok = new Button { Text = action, AutoSize = true, DialogResult = DialogResult.OK };
         var cancel = new Button { Text = ShellText.Get("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
         var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Fill, Margin = new Padding(0, 12, 0, 0) };

@@ -257,6 +257,25 @@ public sealed class WindowsShellTests : IAsyncLifetime
     });
 
     [Fact]
+    public Task CommandsBelowThePage_AreReachableWithTheKeyboard() => InThreadAsync(async () =>
+    {
+        using var window = CreateMainWindow(_own.Address, CreatePrinting());
+        window.Show();
+        await TestComputer.WaitAsync(() => window.Text == "Test page");
+
+        // The page has the focus, also when the window comes back after a dialog.
+        var view = window.Controls.OfType<WebView2>().Single();
+        Assert.Same(view, window.ActiveControl);
+
+        // This is what WebView2 does when Tab leaves the last element of the page.
+        Assert.True(window.SelectNextControl(view, forward: true, tabStopOnly: true, nested: true, wrap: true));
+        Assert.Same(window.Controls.OfType<StatusStrip>().Single(), window.ActiveControl);
+
+        window.Close();
+        await TestComputer.WaitAsync(() => window.IsDisposed);
+    });
+
+    [Fact]
     public Task MainWindow_PrintsFromTheNotificationAreaAsWell() => InThreadAsync(async () =>
     {
         // Only the print client reaches the test server, not the view: printing does not depend on it.

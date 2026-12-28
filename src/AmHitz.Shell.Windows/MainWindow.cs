@@ -22,7 +22,8 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
     private readonly WindowsDialogs _dialogs;
 
     private readonly ToolStripStatusLabel _status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
-    private readonly StatusStrip _bar = new() { ShowItemToolTips = true };
+    // Without TabStop the commands could not be reached with the keyboard.
+    private readonly StatusStrip _bar = new() { ShowItemToolTips = true, TabStop = true };
     private readonly Label _notice = new() { AutoSize = true, Anchor = AnchorStyles.None, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false };
     private readonly TableLayoutPanel _unreachable;
     private readonly ContextMenuStrip _trayMenu = new();
@@ -217,6 +218,9 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
 
         _environment ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(_store.DataDirectory, "WebView2"));
         await _web.EnsureCoreWebView2Async(_environment);
+
+        // The bar was there first and would otherwise receive the focus.
+        ActiveControl = _web;
 
         var isErrorPage = false;
         var isCertificateRefused = false;
