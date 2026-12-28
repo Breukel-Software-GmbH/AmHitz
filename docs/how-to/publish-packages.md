@@ -8,7 +8,7 @@ A published version cannot be deleted or replaced, only unlisted. The open quest
 
 The workflow uses [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): nuget.org issues a key for one hour, and no key is stored on GitHub.
 
-1. Make the repository public. The packages link to it, and GitHub offers the environment of step 3 for private repositories only in paid plans.
+1. Make the repository public. The packages link to it, and GitHub offers the environment of step 3 for private repositories only in paid plans. Right afterwards, turn on **Private vulnerability reporting** under **Settings > Security**: [SECURITY.md](../../SECURITY.md) sends people there, and GitHub offers it only for public repositories.
 2. On nuget.org, open **Trusted Publishing** in the menu of your account and add a policy:
 
    | Field | Value |

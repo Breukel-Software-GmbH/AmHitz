@@ -28,6 +28,10 @@ With the .NET 11 SDK: start the [sample application](samples/AmHitz.Sample.Web/R
 
 See [docs/README.md](docs/README.md).
 
+## Security
+
+Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE). Components of others: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).
