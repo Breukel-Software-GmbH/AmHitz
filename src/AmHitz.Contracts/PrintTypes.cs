@@ -1,6 +1,9 @@
 ﻿namespace AmHitz;
 
-/// <summary>Who may print on a printer. Only the user at the print client decides.</summary>
+/// <summary>
+/// Who may print on a printer. This is decided at the print client, in the shell also by the page of the application. The
+/// server never changes it.
+/// </summary>
 public enum PrinterSharing
 {
     None = 0,

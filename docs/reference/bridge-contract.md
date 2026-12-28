@@ -84,6 +84,8 @@ The event `printing.changed` carries no data; the page asks for the status again
 2. The shell asks the user in a dialog outside the web page. Without this, an injected script could connect the computer to a foreign account.
 3. The shell exchanges the code for a token at the configured server and stores it protected.
 
+With this answer the user also allows the page to share printers: `printing.setSharing` works without another question, also for the whole group. Every script of the page can call it. The user sees the sharing in the print window and can withdraw it there.
+
 The token never appears in an answer, and the code never appears in an error. The shell does not know who is signed in to the page. A page should compare `deviceId` with the devices of its user before showing printers.
 
 ## Error codes
