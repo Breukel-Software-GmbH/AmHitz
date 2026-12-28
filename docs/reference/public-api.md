@@ -58,7 +58,7 @@ public interface IAmHitzHost
 An application without groups returns the same `GroupId` for everyone.
 
 ```csharp
-public enum AmHitzOperation { CreateJob, CreatePairingCode, Pair, UpdateDevice, ProcessJob, RevokeDevice, Cleanup }
+public enum AmHitzOperation { CreateJob, CreatePairingCode, Pair, UpdateDevice, ProcessJob, RevokeDevice, Cleanup, DeleteData }
 
 public interface IAmHitzWriteGate
 {
@@ -67,7 +67,7 @@ public interface IAmHitzWriteGate
 }
 ```
 
-The gate is asked by the services, not by the endpoints. It therefore also covers calls from inside the process, for example from Blazor Server. A standby server refuses `Cleanup` as well and so never writes on its own.
+The gate is asked by the services, not by the endpoints. It therefore also covers calls from inside the process, for example from Blazor Server. A standby server refuses `Cleanup` as well and so never changes the database or deletes files on its own. `DeleteData` covers `IAmHitzMaintenance`: the gate is asked before the first deletion, and a refusal throws `writeRefused`.
 
 ### Printing from the application
 

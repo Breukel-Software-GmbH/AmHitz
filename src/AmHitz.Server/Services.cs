@@ -41,7 +41,8 @@ public interface IPrintDevices
 
 /// <summary>
 /// Deletions when the host removes its own data. They run in the passed context and so take part in its transaction.
-/// Files are removed by the cleanup as soon as the deletion is committed.
+/// Files are removed by the cleanup as soon as the deletion is committed. If the write gate refuses, nothing is deleted and
+/// an <see cref="AmHitzException"/> is thrown.
 /// </summary>
 public interface IAmHitzMaintenance
 {

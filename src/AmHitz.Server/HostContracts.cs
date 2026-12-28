@@ -34,8 +34,11 @@ public enum AmHitzOperation
     ProcessJob,
     RevokeDevice,
 
-    /// <summary>Finishing expired jobs in the background.</summary>
+    /// <summary>Finishing expired jobs and deleting files that no job needs, in the background.</summary>
     Cleanup,
+
+    /// <summary>Deletions through <see cref="IAmHitzMaintenance"/>.</summary>
+    DeleteData,
 }
 
 /// <summary>

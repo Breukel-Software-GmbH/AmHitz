@@ -65,7 +65,7 @@ Details: [public API](../reference/public-api.md), [print contract](../reference
 - **Tables** live in the host's `DbContext` through `modelBuilder.AddAmHitz(...)`. Table names are options. The call returns the entity builders, so the host can also set column names, schema and indexes. Migrations belong to the host.
 - **The package sets its own timestamps** and treats all stored times as UTC. It does not rely on a base class or on `SaveChanges` logic of the host.
 - **The host supplies** the signed-in user and group, whether both are still active, and the finished PDF. The PDF comes through a callback that runs only after permissions, limits and printer have been checked.
-- **Locks of the host**, for example a read-only mode or a standby server, connect in two places. A write gate is asked before every changing operation, whether it comes over HTTP or from inside the process. The mapped route groups are returned, so the host can add its own filters and metadata.
+- **Locks of the host**, for example a read-only mode or a standby server, connect in two places. A write gate is asked before every changing operation, whether it comes over HTTP, from inside the process or from the cleanup in the background. The mapped route groups are returned, so the host can add its own filters and metadata.
 - **User endpoints refuse every request for which the host returns no user.** AmHitz has no sign-in of its own, so the protection depends on the host returning `null` for strangers. Device endpoints use the device token and nothing else.
 - **The test page** is a small PDF that the package writes itself with the standard PDF fonts. Characters outside Western European languages are not possible this way.
 

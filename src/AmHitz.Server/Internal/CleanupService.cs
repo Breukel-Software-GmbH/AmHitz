@@ -7,7 +7,7 @@ namespace AmHitz.Server.Internal;
 
 /// <summary>
 /// Finishes expired jobs and deletes files that no open job needs. Only a server that devices poll writes to the
-/// database; a spare server with mirrored data stays out of it.
+/// database; a spare server with mirrored data stays out of it. The write gate stops both, the database and the files.
 /// </summary>
 internal sealed class CleanupService(
     HostAccess host,
@@ -27,9 +27,10 @@ internal sealed class CleanupService(
     {
         try
         {
-            files.DeleteForeignLeftovers();
+            if (await host.IsAllowedAsync(AmHitzOperation.Cleanup, stoppingToken))
+                files.DeleteForeignLeftovers();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "AmHitz: old print files could not be checked.");
         }
@@ -55,11 +56,11 @@ internal sealed class CleanupService(
     public async Task CleanUpAsync(CancellationToken ct)
     {
         var hasFiles = files.GetFiles().Count > 0;
-        if (!hasFiles && !activity.IsPolled)
+        if (!hasFiles && !activity.IsPolled || !await host.IsAllowedAsync(AmHitzOperation.Cleanup, ct))
             return;
 
         await using var db = await host.OpenAsync(ct);
-        if (activity.IsPolled && await host.IsAllowedAsync(AmHitzOperation.Cleanup, ct))
+        if (activity.IsPolled)
             await FinishJobsAsync(db, ct);
         if (!hasFiles)
             return;

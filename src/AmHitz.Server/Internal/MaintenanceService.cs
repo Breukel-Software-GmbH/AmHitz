@@ -3,19 +3,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AmHitz.Server.Internal;
 
-internal sealed class MaintenanceService(FileStore files, Activity activity) : IAmHitzMaintenance
+internal sealed class MaintenanceService(HostAccess host, FileStore files, Activity activity) : IAmHitzMaintenance
 {
-    public Task DeleteJobsAsync(DbContext context, string groupId, CancellationToken ct = default)
-        => DeleteJobsAsync(context, j => j.GroupId == groupId, ct);
+    public async Task DeleteJobsAsync(DbContext context, string groupId, CancellationToken ct = default)
+    {
+        await host.EnsureAllowedAsync(AmHitzOperation.DeleteData, ct);
+        await DeleteJobsAsync(context, j => j.GroupId == groupId, ct);
+    }
 
     public async Task DeleteGroupAsync(DbContext context, string groupId, CancellationToken ct = default)
     {
+        await host.EnsureAllowedAsync(AmHitzOperation.DeleteData, ct);
         await DeleteJobsAsync(context, j => j.GroupId == groupId, ct);
         await DeleteDevicesAsync(context, d => d.GroupId == groupId, ct);
     }
 
-    public Task DeleteUserAsync(DbContext context, string userId, CancellationToken ct = default)
-        => DeleteDevicesAsync(context, d => d.UserId == userId, ct);
+    public async Task DeleteUserAsync(DbContext context, string userId, CancellationToken ct = default)
+    {
+        await host.EnsureAllowedAsync(AmHitzOperation.DeleteData, ct);
+        await DeleteDevicesAsync(context, d => d.UserId == userId, ct);
+    }
 
     private async Task DeleteJobsAsync(DbContext context, Expression<Func<PrintJob, bool>> which, CancellationToken ct)
     {

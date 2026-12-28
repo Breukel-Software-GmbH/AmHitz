@@ -663,6 +663,51 @@ public sealed class ServerTests : IClassFixture<TestApp>
         await other.PairAsync(code);
     }
 
+    [Fact]
+    public async Task ClosedGate_KeepsRowsFilesAndActivityFromMaintenanceAndCleanup()
+    {
+        var user = await _world.NewUserAsync();
+        var client = await _world.PairedClientAsync(user, Office);
+        var job = await _world.PrintAsync(user, client.Id, Office.Name);
+        var file = (await _world.RowAsync(job.Id)).FileName;
+        var orphan = $"{Guid.NewGuid():N}.pdf";
+        File.WriteAllText(Path.Combine(_app.StoragePath, orphan), "x");
+        File.SetLastWriteTimeUtc(Path.Combine(_app.StoragePath, orphan), _app.Time.GetUtcNow().UtcDateTime.AddMinutes(-20));
+        var maintenance = _app.Services.GetRequiredService<IAmHitzMaintenance>();
+        try
+        {
+            _app.Gate.Refused = o => o is AmHitzOperation.DeleteData or AmHitzOperation.Cleanup;
+            foreach (var delete in new Func<TestDb, Task>[]
+                     {
+                         db => maintenance.DeleteJobsAsync(db, _world.GroupId, Ct),
+                         db => maintenance.DeleteGroupAsync(db, _world.GroupId, Ct),
+                         db => maintenance.DeleteUserAsync(db, user.Id, Ct),
+                     })
+            {
+                var error = await Assert.ThrowsAsync<AmHitzException>(() => _world.DbAsync(async db =>
+                {
+                    await delete(db);
+                    return 0;
+                }));
+                Assert.Equal((ErrorCode.WriteRefused, "standby"), (error.Code, error.Detail));
+            }
+
+            await _world.CleanUpAsync();
+            Assert.Equal(JobStatus.Waiting, (await _world.RowAsync(job.Id)).Status);
+            Assert.True(_world.HasFile(file));
+            Assert.True(_world.HasFile(orphan));
+            Assert.NotEmpty(await _world.TargetsAsync(user));
+        }
+        finally
+        {
+            _app.Gate.Refused = _ => false;
+        }
+
+        await _world.CleanUpAsync();
+        Assert.True(_world.HasFile(file));
+        Assert.False(_world.HasFile(orphan));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
