@@ -9,10 +9,19 @@ The examples use SQLite, a table `Employees` with numeric ids and the department
 ```powershell
 dotnet add package AmHitz.Server --prerelease
 dotnet add package AmHitz.Server.PdfPig --prerelease
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite
+dotnet add package Microsoft.EntityFrameworkCore.Design
 ```
 
-- AmHitz needs .NET 10 with EF Core 10, or .NET 11 with EF Core 11. The database provider comes from your application, for example `Microsoft.EntityFrameworkCore.Sqlite` or `Microsoft.EntityFrameworkCore.SqlServer`, in the same major version.
-- All `AmHitz` packages in a program must have the same version. Update them together; NuGet reports an error otherwise.
+- AmHitz needs .NET 10 with EF Core 10, or .NET 11 with EF Core 11. The database provider comes from your application, for example `Microsoft.EntityFrameworkCore.Sqlite` or `Microsoft.EntityFrameworkCore.SqlServer`, in the same major version. With .NET 10, add `--version 10.*` to the two commands for EF Core.
+- All `AmHitz` packages in a program must have the same version, so update them together. If only `AmHitz.Server` is updated, NuGet gives no more than the warning NU1608, and the program may fail while it runs. Turn the warning into an error in your project file:
+
+  ```xml
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1608</WarningsAsErrors>
+  </PropertyGroup>
+  ```
+
 - `AmHitz.Server.PdfPig` checks PDF files that users upload. Without it, uploads are refused; everything else works.
 
 ## 2. Tables
@@ -40,15 +49,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 }
 ```
 
-The packages contain no migrations. Create one as for any other change of your model, now and after an update of AmHitz that changes the tables:
-
-```powershell
-dotnet add package Microsoft.EntityFrameworkCore.Design
-dotnet ef migrations add AddPrinting
-dotnet ef database update
-```
-
-`dotnet ef` is a tool of its own: `dotnet tool install --global dotnet-ef`. `EnsureCreated` is only an option for a new, empty database: it does not add tables to an existing one.
+The packages contain no migrations. You create one in [step 4](#create-the-tables), once the `DbContext` is registered.
 
 User and group ids are text of up to 128 characters. For other column types and table names, see the [public API](../reference/public-api.md#setup-in-the-host-application).
 
@@ -122,7 +123,51 @@ app.MapAmHitzUsers();     // for the page of the signed-in user
 app.Run();
 ```
 
-`AddDbContextFactory` works as well as `AddDbContext`. The sign-in itself, here with a cookie, is that of your application.
+`AddDbContextFactory` works as well as `AddDbContext`. The connection string is in `appsettings.json`:
+
+```json
+{
+  "ConnectionStrings": { "Default": "Data Source=app.db" }
+}
+```
+
+### Create the tables
+
+Create a migration as for any other change of your model, now and after an update of AmHitz that changes the tables:
+
+```powershell
+dotnet ef migrations add AddPrinting
+dotnet ef database update
+```
+
+`dotnet ef` is a tool of its own: `dotnet tool install --global dotnet-ef`. `EnsureCreated` is only an option for a new, empty database: it does not add tables to an existing one.
+
+### Sign-in
+
+The sign-in itself, here with a cookie, is that of your application. It has to set the claim that `AppPrintHost` reads, here `ClaimTypes.NameIdentifier` with the id of the employee. If your application has no sign-in yet, this one is enough to try AmHitz. It asks for no password, so it must never leave the development environment. Add it before `app.Run()`:
+
+```csharp
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapPost("/dev/sign-in", async (HttpContext http, AppDb db) =>
+    {
+        var employee = await db.Employees.FirstOrDefaultAsync();
+        if (employee is null)
+        {
+            db.Employees.Add(employee = new Employee { Name = "Alex", Department = "Office" });
+            await db.SaveChangesAsync();
+        }
+
+        await http.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, employee.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme)));
+    });
+}
+```
+
+### Calls of the page
 
 Your page calls the [user endpoints](../reference/print-contract.md#user-endpoints). Changing calls need the header `X-AmHitz-Request: 1`:
 
@@ -156,7 +201,10 @@ Outside of the development environment, print clients need HTTPS. If a reverse p
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-For $remote_addr;
 proxy_set_header X-Forwarded-Proto $scheme;
+client_max_body_size 26m;
 ```
+
+The last line is for uploads: nginx refuses more than 1 MB by default, AmHitz accepts files of up to 25 MB.
 
 **In the application:** name the proxy, before all other middleware.
 
@@ -190,5 +238,33 @@ Without it, all users get the language of the server.
 
 1. Call `/amhitz/print/targets` without being signed in: the answer must be 401.
 2. Sign in and create a pairing code.
-3. Start a print client, enter the address of the server and the code, and share a printer.
+3. Start a [print client](#a-print-client), enter the address of the server and the code, and share a printer.
 4. Print the test page with `POST /amhitz/print/jobs/test-page`, or use the page of the sample application as a template.
+
+### A print client
+
+The program on the computer with the printer is a small project of your own. It needs the .NET 11 SDK, or .NET 10 with `net10.0` in the project file. For Windows:
+
+```powershell
+dotnet new console --name PrintClient --framework net11.0
+cd PrintClient
+```
+
+Change the target framework in `PrintClient.csproj` to `net11.0-windows10.0.19041.0`, then add the packages:
+
+```powershell
+dotnet add package AmHitz.Client.Windows --prerelease
+dotnet add package AmHitz.Client.Terminal --prerelease
+```
+
+```csharp
+// Program.cs
+using AmHitz.Client;
+using AmHitz.Client.Terminal;
+using AmHitz.Client.Windows;
+
+var options = new ClientOptions { AppId = "com.example.app", AppName = "Example" };
+return await TerminalClient.RunAsync(args, options, new WindowsPrintOutput(), new DpapiTokenProtector());
+```
+
+`dotnet run` starts it. On a Mac, keep `net11.0` and use `AmHitz.Client.Mac` with `MacPrintOutput` and `KeychainTokenProtector(options.AppId)`. For a window with your web application and printing in one program, see the [shell](../reference/public-api.md#shell).

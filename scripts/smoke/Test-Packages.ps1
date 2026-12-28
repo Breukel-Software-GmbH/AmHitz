@@ -17,6 +17,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $work = Join-Path ([IO.Path]::GetTempPath()) "amhitz-smoke-$([Guid]::NewGuid().ToString('N'))"
 $feed = Join-Path $work 'feed'
 $version = '0.0.1-smoke'
+$newerVersion = '0.0.2-smoke'
 $formerPackages = $env:NUGET_PACKAGES
 $server = $null
 
@@ -134,6 +135,30 @@ using AmHitz.Client.Terminal;
 var options = new ClientOptions { AppId = "smoke.test", AppName = "Smoke Test" };
 return await TerminalClient.RunAsync(args, options, new ${platform}PrintOutput(), new $protector);
 "@
+
+    # Only one package updated: without the setting from the guide this would be no more than a warning.
+    foreach ($name in 'AmHitz.Contracts', 'AmHitz.Server') {
+        Invoke-Dotnet pack (Join-Path $root "src/$name") --configuration Release --output $feed "-p:Version=$newerVersion" --nologo --verbosity quiet
+    }
+    $mixed = Join-Path $work 'Mixed'
+    New-Item -ItemType Directory $mixed | Out-Null
+    $guide = Get-Content (Join-Path $root 'docs/how-to/add-printing.md') -Raw
+    $setting = [regex]::Match($guide, '<WarningsAsErrors>.*?</WarningsAsErrors>').Value
+    Set-Content (Join-Path $mixed 'Mixed.csproj') @"
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    $setting
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AmHitz.Server" Version="$newerVersion" />
+    <PackageReference Include="AmHitz.Server.PdfPig" Version="$version" />
+  </ItemGroup>
+</Project>
+"@
+    $output = (& dotnet restore $mixed) -join "`n"
+    Assert-True ($LASTEXITCODE -ne 0 -and $output -match 'error NU1608') 'different versions of the packages are refused with the setting from the guide'
 
     foreach ($net in '10.0', '11.0') {
         # Packages of Microsoft follow the .NET version.
