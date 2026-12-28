@@ -102,6 +102,9 @@
   <data name="Mac_Processor" xml:space="preserve">
     <value>{0} needs a Mac with Apple silicon.</value>
   </data>
+  <data name="Mac_Version" xml:space="preserve">
+    <value>{0} needs macOS 15 or later.</value>
+  </data>
   <data name="Menu_About" xml:space="preserve">
     <value>About {0}</value>
   </data>

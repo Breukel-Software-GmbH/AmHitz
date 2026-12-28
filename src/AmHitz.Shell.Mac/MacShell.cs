@@ -11,6 +11,9 @@ namespace AmHitz.Shell.Mac;
 /// <summary>Desktop program around a web application.</summary>
 public static class MacShell
 {
+    /// <summary>The same as <c>LSMinimumSystemVersion</c> of the bundle, which macOS checks only for a bundle.</summary>
+    private const int MinimumVersion = 15;
+
     /// <summary>
     /// Shows the window. Must be called on the first thread of the program, before any <c>await</c>. When the user quits,
     /// macOS ends the process; the method returns only if the program cannot start.
@@ -28,11 +31,11 @@ public static class MacShell
         var modules = new ShellModules(options);
         configure?.Invoke(modules);
 
-        if (RuntimeInformation.ProcessArchitecture != Architecture.Arm64)
+        if (GetRefusal(RuntimeInformation.ProcessArchitecture, Environment.OSVersion.Version) is { } refusal)
         {
-            // The calls to macOS are written for Apple silicon, so another program has to show this.
+            // The calls to macOS are written for Apple silicon and current versions, so another program has to show this.
             using var message = Process.Start("osascript",
-                ["-e", "on run texts", "-e", "display alert (item 1 of texts)", "-e", "end run", ShellText.Get("Mac_Processor", options.AppName)]);
+                ["-e", "on run texts", "-e", "display alert (item 1 of texts)", "-e", "end run", ShellText.Get(refusal, options.AppName)]);
             message.WaitForExit();
             return 1;
         }
@@ -40,6 +43,12 @@ public static class MacShell
         new Application(options, modules.All).Run();
         return 0;
     }
+
+    /// <summary>Name of the text that says why the program cannot run here; <c>null</c>: it can.</summary>
+    internal static string? GetRefusal(Architecture processor, Version system)
+        => processor != Architecture.Arm64 ? "Mac_Processor"
+            : system.Major < MinimumVersion ? "Mac_Version"
+            : null;
 }
 
 /// <summary>Start, menu and end of the program.</summary>
