@@ -2,7 +2,7 @@
 
 AmHitz turns any web application into a desktop program with access to local devices. Printing comes first, scanning will follow.
 
-> **Status: in development.** Printing and the shell work. The packages exist only as a private preview and are not on nuget.org yet. The [concept](docs/explanation/concept.md) describes the whole plan.
+> **Status: in development.** Printing and the shell work, but the public API and the contracts may still change. The [concept](docs/explanation/concept.md) describes the whole plan.
 
 ## What it does
 

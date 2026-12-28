@@ -12,6 +12,7 @@ dotnet add package AmHitz.Server.PdfPig --prerelease
 ```
 
 - AmHitz needs .NET 10 with EF Core 10, or .NET 11 with EF Core 11. The database provider comes from your application, for example `Microsoft.EntityFrameworkCore.Sqlite` or `Microsoft.EntityFrameworkCore.SqlServer`, in the same major version.
+- All `AmHitz` packages in a program must have the same version. Update them together; NuGet reports an error otherwise.
 - `AmHitz.Server.PdfPig` checks PDF files that users upload. Without it, uploads are refused; everything else works.
 
 ## 2. Tables
@@ -171,10 +172,21 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 ```
 
 - Without this, AmHitz sees the address of the proxy instead of that of the caller. The limit for wrong pairing codes then applies to all users together: ten wrong codes in a minute block pairing for everyone.
-- AmHitz never reads `X-Forwarded-Proto` itself, because anyone can send it. Without this setting, or if the address of the proxy is missing in it, every print client behind the proxy is refused with `httpsRequired`.
+- AmHitz never reads `X-Forwarded-Proto` itself, because anyone can send it. Without this setting, or if the address of the proxy is missing in it, a print client behind the proxy is refused with `httpsRequired`.
+- **A proxy on the same computer must send these headers.** Many proxies, nginx among them, send none by default. AmHitz then takes the calls for direct ones from this computer and accepts them, even if the caller reached the proxy without HTTPS. Let the proxy redirect HTTP to HTTPS in any case.
 - Direct connections from the same computer may use HTTP. A connection with headers of a proxy does not count as direct.
 
-## 7. Check it
+## 7. Language of the messages
+
+The user endpoints send a `message` in the language of `CurrentUICulture`. For English and German according to the browser, add this before the endpoints:
+
+```csharp
+app.UseRequestLocalization("en", "de");
+```
+
+Without it, all users get the language of the server.
+
+## 8. Check it
 
 1. Call `/amhitz/print/targets` without being signed in: the answer must be 401.
 2. Sign in and create a pairing code.

@@ -76,7 +76,7 @@ internal static class EndpointFilters
 
     /// <summary>
     /// Behind a proxy on the same computer every connection comes from there. Its headers give it away, whether the host
-    /// has processed them or not.
+    /// has processed them or not. A proxy that sends none cannot be recognized; the guide therefore demands them.
     /// </summary>
     private static bool IsDirectlyFromThisComputer(HttpContext http)
         => http.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
