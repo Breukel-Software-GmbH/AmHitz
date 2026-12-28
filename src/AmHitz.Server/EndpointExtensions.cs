@@ -86,7 +86,7 @@ public static class EndpointExtensions
             => Json(await Service<IPrintService>(http).GetTargetsAsync((await UserAsync(http)).Identity, ct)));
         group.MapGet("/jobs", async (HttpContext http, CancellationToken ct)
             => Json(await Service<IPrintService>(http).GetJobsAsync((await UserAsync(http)).Identity, ct)));
-        group.MapPost("/jobs/upload", UploadAsync);
+        group.MapPost("/jobs/upload", (Delegate)UploadAsync);
         group.MapPost("/jobs/test-page", async (HttpContext http, CancellationToken ct) =>
         {
             var user = await UserAsync(http);
@@ -110,9 +110,17 @@ public static class EndpointExtensions
     /// Form with one file. Target and key are in the query so that they are checked before the content, which flows
     /// directly to the disk.
     /// </summary>
-    private static async Task<IResult> UploadAsync(HttpContext http, Guid deviceId, string printer, Guid idempotencyKey, string? title)
+    private static async Task<IResult> UploadAsync(HttpContext http)
     {
         var user = await UserAsync(http);
+
+        // Read here and not bound as parameters: a refusal of the binding has no code.
+        var query = http.Request.Query;
+        var printer = query["printer"].ToString();
+        var title = query["title"].ToString();
+        if (!Guid.TryParse(query["deviceId"], out var deviceId) || !Guid.TryParse(query["idempotencyKey"], out var idempotencyKey) || printer.Length == 0)
+            throw new AmHitzException(ErrorCode.InvalidRequest);
+
         EndpointFilters.SetBodyLimit(http,
             http.RequestServices.GetRequiredService<IOptions<AmHitzServerOptions>>().Value.MaxUploadBytes + FormOverhead);
         if (!MediaTypeHeaderValue.TryParse(http.Request.ContentType, out var type)

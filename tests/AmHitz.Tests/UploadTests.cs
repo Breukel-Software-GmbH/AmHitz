@@ -112,6 +112,19 @@ public sealed class UploadTests : IClassFixture<UploadTests.SmallLimits>
         Assert.Empty(await client.PollAsync());
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("?deviceId=x&printer=Office&idempotencyKey=00000000-0000-0000-0000-000000000001")]
+    [InlineData("?deviceId=00000000-0000-0000-0000-000000000001&printer=Office")]
+    [InlineData("?deviceId=00000000-0000-0000-0000-000000000001&idempotencyKey=00000000-0000-0000-0000-000000000001")]
+    public async Task Upload_WithoutValidTarget_IsRefusedWithACode(string query)
+    {
+        using var web = _world.Web(await _world.NewUserAsync());
+        using var form = Form(TestPdf.WithPages(1), "a.pdf", "application/pdf");
+        await TestWorld.AssertRefusedAsync(HttpStatusCode.BadRequest, ErrorCode.InvalidRequest,
+            await web.PostAsync($"{PrintContract.UserPath}/jobs/upload{query}", form, Ct));
+    }
+
     [Fact]
     public async Task Upload_ToAForeignPrinter_IsRefusedWithoutStoringTheFile()
     {
