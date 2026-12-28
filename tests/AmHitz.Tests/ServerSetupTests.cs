@@ -2,6 +2,8 @@
 using System.Net;
 using AmHitz.Server;
 using AmHitz.Server.Internal;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -19,24 +21,41 @@ public sealed class ServerSetupTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Devices_NeedHttpsEvenBehindAProxy()
+    /// <summary>The host trusts the proxy 10.0.0.5 and, by default of ASP.NET Core, the same computer.</summary>
+    [Theory]
+    [InlineData(true, "192.0.2.7", null, null, false)]
+    [InlineData(true, "192.0.2.7", null, "https", false)]
+    [InlineData(true, "192.0.2.7", "127.0.0.1", "https", false)]
+    [InlineData(true, "10.0.0.5", "192.0.2.7", "https", true)]
+    [InlineData(true, "10.0.0.5", "192.0.2.7", "http", false)]
+    [InlineData(true, "10.0.0.5", "192.0.2.7", "https, http", false)]
+    [InlineData(true, "127.0.0.1", "192.0.2.7", "https", true)]
+    [InlineData(true, "127.0.0.1", "192.0.2.7", "http", false)]
+    [InlineData(true, "127.0.0.1", null, "http", false)]
+    [InlineData(true, "127.0.0.1", null, null, true)]
+    [InlineData(false, "10.0.0.5", "192.0.2.7", "https", false)]
+    [InlineData(false, "127.0.0.1", "192.0.2.7", "https", false)]
+    [InlineData(false, "127.0.0.1", "192.0.2.7", null, false)]
+    [InlineData(false, "127.0.0.1", null, null, true)]
+    [InlineData(false, "::1", null, null, true)]
+    public async Task Devices_NeedHttpsOrADirectConnectionFromTheSameComputer(
+        bool trustsProxies, string address, string? forwardedFor, string? forwardedProto, bool allowed)
     {
-        using var app = new HttpsApp();
+        using var app = new HttpsApp(trustsProxies);
         var world = new TestWorld(app);
         var code = await world.PairingCodeAsync(await world.NewUserAsync());
-
-        foreach (var statement in new[] { null, "http", "http, https" })
-        {
-            var plain = app.CreateClient();
-            if (statement is not null)
-                plain.DefaultRequestHeaders.Add("X-Forwarded-Proto", statement);
-            await TestWorld.AssertRefusedAsync(HttpStatusCode.Forbidden, ErrorCode.HttpsRequired, await new ReferenceClient(plain).TryPairAsync(code));
-        }
-
         var http = app.CreateClient();
-        http.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
-        await new ReferenceClient(http).PairAsync(code);
+        http.DefaultRequestHeaders.Add(HttpsApp.AddressHeader, address);
+        if (forwardedFor is not null)
+            http.DefaultRequestHeaders.Add("X-Forwarded-For", forwardedFor);
+        if (forwardedProto is not null)
+            http.DefaultRequestHeaders.Add("X-Forwarded-Proto", forwardedProto);
+        var client = new ReferenceClient(http);
+
+        if (allowed)
+            await client.PairAsync(code);
+        else
+            await TestWorld.AssertRefusedAsync(HttpStatusCode.Forbidden, ErrorCode.HttpsRequired, await client.TryPairAsync(code));
     }
 
     /// <summary>Without a setting the files lie outside of the application, separate for each installation and database.</summary>
@@ -164,9 +183,29 @@ public sealed class ServerSetupTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.TryPollAsync()).StatusCode);
     }
 
-    private sealed class HttpsApp : TestApp
+    private sealed class HttpsApp(bool trustsProxies) : TestApp
     {
+        public const string AddressHeader = "X-Test-Address";
+
         protected override void Configure(AmHitzServerOptions options) => options.RequireHttps = null;
+
+        protected override void AddMiddleware(IApplicationBuilder app)
+        {
+            app.Use((http, next) =>
+            {
+                if (IPAddress.TryParse(http.Request.Headers[AddressHeader], out var address))
+                    http.Connection.RemoteIpAddress = address;
+                return next(http);
+            });
+            if (!trustsProxies)
+                return;
+
+            app.UseForwardedHeaders(new ForwardedHeadersOptions
+            {
+                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+                KnownProxies = { IPAddress.Parse("10.0.0.5") },
+            });
+        }
     }
 
     private sealed class UnreachableOnce(HostAccess inner, IServiceScopeFactory scopes) : HostAccess(scopes)

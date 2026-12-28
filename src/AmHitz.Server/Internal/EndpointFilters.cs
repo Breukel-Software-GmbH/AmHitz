@@ -2,6 +2,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -15,7 +16,20 @@ internal static class EndpointFilters
     private const string Bearer = "Bearer ";
     private static readonly object DeviceIdKey = new();
 
+    private static readonly string[] ProxyHeaders =
+    [
+        "Forwarded",
+        ForwardedHeadersDefaults.XForwardedForHeaderName,
+        ForwardedHeadersDefaults.XForwardedProtoHeaderName,
+        ForwardedHeadersDefaults.XOriginalProtoHeaderName,
+    ];
+
     public static Guid DeviceId(this HttpContext context) => (Guid)context.Items[DeviceIdKey]!;
+
+    public static string? DeviceToken(this HttpContext context)
+        => context.Request.Headers.Authorization.ToString() is var header && header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase)
+            ? header[Bearer.Length..].Trim()
+            : null;
 
     /// <param name="withMessage">Adds a text for the user. Devices translate the code themselves.</param>
     public static Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>> Errors(bool withMessage)
@@ -45,8 +59,8 @@ internal static class EndpointFilters
         };
 
     /// <summary>
-    /// Devices send their token. That is why HTTPS is mandatory outside of development; behind a reverse proxy its
-    /// statement counts. Connections on the same computer are exempt.
+    /// Devices send their token. That is why HTTPS is mandatory outside of development. Behind a reverse proxy the scheme
+    /// counts that the host has taken over from a proxy it trusts, never the header itself: anyone can send that one.
     /// </summary>
     public static ValueTask<object?> RequireHttps(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
@@ -55,14 +69,18 @@ internal static class EndpointFilters
         var required = services.GetRequiredService<IOptions<AmHitzServerOptions>>().Value.RequireHttps
             ?? !services.GetRequiredService<IHostEnvironment>().IsDevelopment();
 
-        // Behind a proxy on the same computer every connection comes from there; then only its statement counts.
-        var proxy = http.Request.Headers["X-Forwarded-Proto"].ToString().Split(',')[0].Trim();
-        var allowed = !required
-            || http.Request.IsHttps
-            || proxy.Equals("https", StringComparison.OrdinalIgnoreCase)
-            || proxy.Length == 0 && http.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address);
-        return allowed ? next(invocation) : throw new AmHitzException(ErrorCode.HttpsRequired);
+        return !required || http.Request.IsHttps || IsDirectlyFromThisComputer(http)
+            ? next(invocation)
+            : throw new AmHitzException(ErrorCode.HttpsRequired);
     }
+
+    /// <summary>
+    /// Behind a proxy on the same computer every connection comes from there. Its headers give it away, whether the host
+    /// has processed them or not.
+    /// </summary>
+    private static bool IsDirectlyFromThisComputer(HttpContext http)
+        => http.Connection.RemoteIpAddress is { } address && IPAddress.IsLoopback(address)
+            && !ProxyHeaders.Any(http.Request.Headers.ContainsKey);
 
     public static ValueTask<object?> RequireContract(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
         => invocation.HttpContext.Request.Headers[PrintContract.VersionHeader].ToString() == $"{PrintContract.Version}"
@@ -79,10 +97,9 @@ internal static class EndpointFilters
     public static async ValueTask<object?> RequireDevice(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var http = invocation.HttpContext;
-        var header = http.Request.Headers.Authorization.ToString();
-        if (!header.StartsWith(Bearer, StringComparison.OrdinalIgnoreCase)
+        if (http.DeviceToken() is not { } token
             || await http.RequestServices.GetRequiredService<DeviceService>()
-                .AuthenticateAsync(header[Bearer.Length..].Trim(), http.RequestAborted) is not { } deviceId)
+                .AuthenticateAsync(token, http.RequestAborted) is not { } deviceId)
         {
             http.Response.Headers.WWWAuthenticate = "Bearer";
             throw new AmHitzException(ErrorCode.DeviceTokenInvalid);

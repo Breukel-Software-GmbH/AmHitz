@@ -66,12 +66,18 @@ public class TestHost(TestDb db) : IAmHitzHost
 /// <summary>Gate that a test can close.</summary>
 public sealed class TestGate(TestGate.State state) : IAmHitzWriteGate
 {
-    public ValueTask<string?> CheckAsync(AmHitzOperation operation, CancellationToken ct)
-        => ValueTask.FromResult(state.Refused(operation) ? "standby" : null);
+    public async ValueTask<string?> CheckAsync(AmHitzOperation operation, CancellationToken ct)
+    {
+        await state.Asked(operation);
+        return state.Refused(operation) ? "standby" : null;
+    }
 
     public sealed class State
     {
         public Predicate<AmHitzOperation> Refused { get; set; } = _ => false;
+
+        /// <summary>Lets a test hold up an operation.</summary>
+        public Func<AmHitzOperation, Task> Asked { get; set; } = _ => Task.CompletedTask;
     }
 }
 
@@ -109,6 +115,7 @@ public class TestApp : IDisposable
         }
 
         _app = builder.Build();
+        AddMiddleware(_app);
         _app.MapAmHitzDevices();
         _app.MapAmHitzUsers().MapPost("/jobs/document", async (PrintRequest request, HttpContext http, IAmHitzHost host, IPrintService print) =>
             Results.Json(await print.PrintAsync((await host.GetUserAsync(http, http.RequestAborted))!, request,
@@ -147,6 +154,10 @@ public class TestApp : IDisposable
     }
 
     protected virtual void Configure(AmHitzServerOptions options)
+    {
+    }
+
+    protected virtual void AddMiddleware(IApplicationBuilder app)
     {
     }
 

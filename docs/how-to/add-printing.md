@@ -171,7 +171,8 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 ```
 
 - Without this, AmHitz sees the address of the proxy instead of that of the caller. The limit for wrong pairing codes then applies to all users together: ten wrong codes in a minute block pairing for everyone.
-- AmHitz also accepts `X-Forwarded-Proto: https` without this setting, no matter who sends it. It protects against a wrong setup, not against a caller who gives away their own connection. Therefore make sure that the application can be reached only through the proxy.
+- AmHitz never reads `X-Forwarded-Proto` itself, because anyone can send it. Without this setting, or if the address of the proxy is missing in it, every print client behind the proxy is refused with `httpsRequired`.
+- Direct connections from the same computer may use HTTP. A connection with headers of a proxy does not count as direct.
 
 ## 7. Check it
 

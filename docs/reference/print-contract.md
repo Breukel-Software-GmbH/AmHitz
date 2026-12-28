@@ -5,7 +5,7 @@ HTTP contract between the server and a print client. The client polls; the serve
 ## Basics
 
 - Base path of the device endpoints: `/amhitz/print/device`. The host may put a prefix in front. The client gets the server address including that prefix.
-- HTTPS is required except for connections from the same computer. The host can switch this off.
+- HTTPS is required except for direct connections from the same computer. Behind a reverse proxy, the scheme counts that the host accepts from a proxy it trusts. The host can switch this off.
 - JSON in camelCase, enums as strings, times in UTC (ISO 8601), ids as GUIDs in the form `00000000-0000-0000-0000-000000000000`.
 - `Authorization: Bearer <device token>` on every call except pairing. Tokens never appear in addresses or logs.
 - `X-AmHitz-Contract: 1` on every call. If the server does not support the version or the header is missing, it answers 400 with `contractUnsupported`. The client then stops printing and asks for an update.

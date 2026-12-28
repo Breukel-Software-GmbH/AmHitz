@@ -103,7 +103,7 @@ Both use English names, strings for enums, and codes instead of sentences for er
 - Pairing codes work once and expire. Tokens are hashed on the server, protected on the client, and never appear in the bridge, in addresses or in logs.
 - The bridge answers only the main document of the configured origin. The shell checks the sender of every message.
 - The user confirms a pairing outside the web page.
-- HTTPS is required except on the same computer. A host can switch this off for trusted networks; the client then asks the user before pairing.
+- HTTPS is required except for direct connections on the same computer. Behind a reverse proxy, only the scheme counts that the host accepts from a proxy it trusts. A host can switch this off for trusted networks; the client then asks the user before pairing.
 
 | Limit | Default |
 |---|---|
