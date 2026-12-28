@@ -156,18 +156,24 @@ internal sealed class MainWindow : Form, IShellView, IWebHost
         if (_isClosed || e.Cancel)
             return;
 
+        // Windows only asks here, and another program may still refuse. The modules end in OnFormClosed.
         if (e.CloseReason == CloseReason.WindowsShutDown)
-        {
-            // Windows leaves only a few seconds.
-            _session.DisposeAsync().AsTask().Wait(SignOutTimeout);
             return;
-        }
 
         e.Cancel = true;
         if (e.CloseReason == CloseReason.UserClosing && _session.KeepsRunning && !_isClosing)
             HideToTray();
         else
             _ = QuitAsync();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+
+        // Now the session really ends. Windows leaves only a few seconds.
+        if (e.CloseReason == CloseReason.WindowsShutDown && !_isClosed)
+            _session.DisposeAsync().AsTask().Wait(SignOutTimeout);
     }
 
     protected override void Dispose(bool disposing)

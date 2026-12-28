@@ -317,6 +317,33 @@ public sealed class WindowsShellTests : IAsyncLifetime
     });
 
     [Fact]
+    public Task SignOutThatAnotherProgramRefuses_KeepsPrinting() => InThreadAsync(async () =>
+    {
+        using var app = new TestApp();
+        using var computer = new TestComputer(app);
+        await computer.ReadyAsync();
+        using var window = CreateMainWindow(TestComputer.Address.ToString(),
+            new PrintModule(_ => computer.Client, m => new PrintWindow(m)));
+        window.Show();
+        await TestComputer.WaitAsync(() => window.Controls.OfType<WebView2>().SingleOrDefault()?.CoreWebView2 is not null);
+
+        Assert.Equal(1, NativeMethods.SendMessage(window.Handle, NativeMethods.QueryEndSession, 0, 0));
+        NativeMethods.SendMessage(window.Handle, NativeMethods.EndSession, 0, 0);
+
+        Assert.False(window.IsDisposed);
+        var job = await computer.PrintAsync();
+        computer.Client.Wake();
+        await TestComputer.WaitAsync(() => computer.Client.Jobs.Any(j => j.Id == job.Id && j is { Status: LocalJobStatus.HandedOver, ReceiptPending: false }));
+
+        // Closing works as before: with shared printers it only hides the window.
+        window.Close();
+        Assert.False(window.Visible);
+        Assert.False(window.IsDisposed);
+        NativeMethods.SendMessage(window.Handle, NativeMethods.EndSession, 1, 0);
+        Assert.True(window.IsDisposed);
+    });
+
+    [Fact]
     public Task SignOutDuringAHandover_WaitsForItsResult() => InThreadAsync(async () =>
     {
         using var app = new TestApp();
@@ -333,13 +360,14 @@ public sealed class WindowsShellTests : IAsyncLifetime
         computer.Client.Wake();
         await TestComputer.WaitAsync(() => !computer.Printer.Prints.IsEmpty);
 
-        // Windows asks every window and then ends the program.
+        // Windows asks every window, tells them the decision and then ends the program.
         var release = Task.Run(async () =>
         {
             await Task.Delay(500, Ct);
             computer.Printer.Release();
         }, Ct);
-        NativeMethods.SendMessage(window.Handle, NativeMethods.QueryEndSession, 0, 0);
+        Assert.Equal(1, NativeMethods.SendMessage(window.Handle, NativeMethods.QueryEndSession, 0, 0));
+        NativeMethods.SendMessage(window.Handle, NativeMethods.EndSession, 1, 0);
         Assert.True(release.IsCompleted);
 
         computer.Start();
@@ -483,6 +511,7 @@ public sealed class WindowsShellTests : IAsyncLifetime
     {
         public const int Close = 0x0010;
         public const int QueryEndSession = 0x0011;
+        public const int EndSession = 0x0016;
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         public static extern nint GetLastActivePopup(nint window);
