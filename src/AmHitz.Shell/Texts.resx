@@ -285,6 +285,9 @@
   <data name="Column_Status" xml:space="preserve">
     <value>Status</value>
   </data>
+  <data name="Print_UnpairFailed" xml:space="preserve">
+    <value>The pairing cannot be removed.</value>
+  </data>
   <data name="Print_NotStored" xml:space="preserve">
     <value>The sharing cannot be stored.</value>
   </data>

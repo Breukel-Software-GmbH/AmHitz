@@ -8,7 +8,7 @@ HTTP contract between the server and a print client. The client polls; the serve
 - HTTPS is required except for direct connections from the same computer. Behind a reverse proxy, the scheme counts that the host accepts from a proxy it trusts. The host can switch this off.
 - JSON in camelCase, enums as strings, times in UTC (ISO 8601), ids as GUIDs in the form `00000000-0000-0000-0000-000000000000`.
 - `Authorization: Bearer <device token>` on every call except pairing. Tokens never appear in addresses or logs.
-- `X-AmHitz-Contract: 1` on every call. If the server does not support the version or the header is missing, it answers 400 with `contractUnsupported`. The client then stops printing and asks for an update.
+- `X-AmHitz-Contract: 1` on every call. If the server does not support the version or the header is missing, it answers 400 with `contractUnsupported`. The client then stops printing, asks for an update and polls only once a minute, in case the other version was temporary.
 
 Errors:
 
@@ -16,7 +16,7 @@ Errors:
 { "code": "printerNotShared", "detail": null }
 ```
 
-`code` is stable and translated by the client. `detail` is optional technical text and never contains a token or code. An unknown code is handled by its HTTP status. The user endpoints also send `message`, a text for the user in the language of the request.
+`code` is stable and translated by the client. `detail` is optional technical text and never contains a token or code. An unknown code is handled by its HTTP status. The user endpoints also send `message`, a text for the user in the language that the host has set for the request.
 
 ## Device endpoints
 
@@ -45,7 +45,7 @@ A job contains `id`, `title`, `printer`, `status`, `size`, `sha256`, `expiresAt`
 - Pairing the same installation again with the same user and group keeps `deviceId`; the old token stops working at once. Another user or group gets an own entry.
 - After `POST /token` the old token stays valid until the new one is used for the first time. A lost answer locks nobody out.
 - If the user or the group becomes inactive, the token is refused for as long as this lasts.
-- On 401 the client stops polling and asks for a new pairing.
+- On 401 with a `code` the client stops polling and asks for a new pairing. Without a `code` the answer comes from somebody else, for example a proxy, and the client tries again like after a network error.
 
 ## Job status
 
@@ -72,7 +72,7 @@ The server accepts `start` for a job with **one** `printRunId` only. For the cli
 
 1. Create a new `printRunId` and **store it permanently** before calling `start`.
 2. Print only after exactly 204. Any other success does not come from the server and confirms nothing. If the answer was lost, repeat the call with the same id.
-3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it with exactly 204 or refuses it for good.
+3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it with exactly 204 or refuses it for good. A refusal has a `code`; the same status without one comes from somebody else, for example a proxy.
 4. A job that arrives **with** a `printRunId` has already been started. Never print it. If the local store knows this `printRunId`, send only the receipt: `handedOver: true` if the store says so, `false` with `interrupted` if it proves that the handover never began, `false` with `outcomeUnknown` if the client was stopped during the handover. If the store does not know it, send **nothing**: a receipt is final, and another client may still know the outcome.
 
 If something fails before `start`, the client sends a receipt with `handedOver: false`, without `printRunId`, and with a reason. If no receipt arrives within five minutes after the start, the server sets `failed` with `outcomeUnknown`.
@@ -82,7 +82,7 @@ If something fails before `start`, the client sends a receipt with `handedOver: 
 | Code | Meaning | Client |
 |---|---|---|
 | 400 | invalid data, wrong checksum, unsupported contract | do not repeat unchanged; load again after a wrong checksum |
-| 401 | token invalid, expired or revoked | stop polling, pair again |
+| 401 | token invalid, expired or revoked | with a `code`: stop polling, pair again |
 | 403 | not allowed: wrong code, sharing withdrawn, download token used, no HTTPS | show the reason |
 | 404 | job does not belong to this device | drop it |
 | 409 | already started or finished | do not print |

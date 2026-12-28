@@ -166,7 +166,7 @@ internal sealed class ConsoleInterface : IDisposable
         var commands = new List<(char, string, Func<CancellationToken, Task>?)>();
         Add("Printers", SharePrintersAsync);
         Add("History", ShowHistoryAsync);
-        if (_client.Pairing is not null && _client.State.Connection is ConnectionStatus.Disconnected or ConnectionStatus.NotPaired)
+        if (_client.Pairing is not null && _client.State.Connection is ConnectionStatus.Disconnected or ConnectionStatus.NotPaired or ConnectionStatus.UpdateRequired)
         {
             Add("Reconnect", _ =>
             {

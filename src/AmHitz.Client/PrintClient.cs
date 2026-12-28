@@ -126,6 +126,10 @@ public sealed class PrintClient : IDisposable
         {
             throw new ServerException(null, null, Format("TokenNotStored", ex.Message), ex);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ServerException(null, null, Format("PairingNotStored", ex.Message), ex);
+        }
 
         SetState(new PrintClientState(ConnectionStatus.Connecting));
         Wake();
@@ -143,7 +147,7 @@ public sealed class PrintClient : IDisposable
         }
         catch (ServerException ex)
         {
-            informed = ex.Status == HttpStatusCode.Unauthorized;
+            informed = ex.Status == HttpStatusCode.Unauthorized && ex.IsFromAmHitz;
         }
 
         _store.DeletePairing();
@@ -210,7 +214,7 @@ public sealed class PrintClient : IDisposable
 
             var response = await _server.GetJobsAsync(ct);
             if (response.Contract != PrintContract.Version)
-                return Halt(ConnectionStatus.UpdateRequired, AmHitzText.Describe(ErrorCode.ContractUnsupported));
+                return DemandUpdate(AmHitzText.Describe(ErrorCode.ContractUnsupported));
 
             _failures = 0;
             _interval = TimeSpan.FromSeconds(Math.Clamp(response.PollIntervalSeconds, 1, (int)MaxInterval.TotalSeconds));
@@ -218,17 +222,17 @@ public sealed class PrintClient : IDisposable
 
             Distribute(response.Jobs, ct);
             FinishVanished(response.Jobs);
-            await SendPendingReceiptsAsync(ct);
+            var failure = await SendPendingReceiptsAsync(ct);
             await RenewTokenAsync(response.TokenExpiresAt, ct);
-            return _interval;
+            return failure is null ? _interval : throw failure;
         }
-        catch (ServerException ex) when (ex.Status == HttpStatusCode.Unauthorized)
+        catch (ServerException ex) when (ex.Status == HttpStatusCode.Unauthorized && ex.IsFromAmHitz)
         {
             return Halt(ConnectionStatus.NotPaired, AmHitzText.Describe(ErrorCode.DeviceTokenInvalid));
         }
         catch (ServerException ex) when (ex.Code == ErrorCode.ContractUnsupported)
         {
-            return Halt(ConnectionStatus.UpdateRequired, ex.Message);
+            return DemandUpdate(ex.Message);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -273,6 +277,13 @@ public sealed class PrintClient : IDisposable
         _failures = 0;
         SetState(new PrintClientState(status, message ?? (_state.Connection == status ? _state.Message : null), _state.LastContactAt));
         return null;
+    }
+
+    /// <summary>Keeps asking slowly: during an update of the server the other version may answer only for a while.</summary>
+    private TimeSpan DemandUpdate(string message)
+    {
+        Halt(ConnectionStatus.UpdateRequired, message);
+        return MaxInterval;
     }
 
     private TimeSpan GetRetryInterval(int failures, HttpStatusCode? status)
@@ -432,10 +443,24 @@ public sealed class PrintClient : IDisposable
         }
     }
 
-    private async Task SendPendingReceiptsAsync(CancellationToken ct)
+    /// <summary>A receipt that the server cannot process holds up neither the others nor the renewal of the token.</summary>
+    /// <returns>The first failure.</returns>
+    private async Task<ServerException?> SendPendingReceiptsAsync(CancellationToken ct)
     {
+        ServerException? failure = null;
         foreach (var job in _store.Jobs.Where(j => j.ReceiptPending && !_inProgress.ContainsKey(j.Id)))
-            await AcknowledgeAsync(job, ct);
+        {
+            try
+            {
+                await AcknowledgeAsync(job, ct);
+            }
+            catch (ServerException ex) when (ex.Status is not (null or HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests))
+            {
+                failure ??= ex;
+            }
+        }
+
+        return failure;
     }
 
     private async Task AcknowledgeAsync(LocalJob job, CancellationToken ct)
@@ -445,11 +470,12 @@ public sealed class PrintClient : IDisposable
             await _server.AcknowledgeAsync(job.Id,
                 new ReceiptRequest(job.Status == LocalJobStatus.HandedOver, job.PrintRunId, job.Reason, job.Detail), ct);
         }
-        catch (ServerException ex) when (ex.Status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound
-            or HttpStatusCode.Conflict or HttpStatusCode.Gone
+        catch (ServerException ex) when (ex.IsFromAmHitz
+            && ex.Status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict or HttpStatusCode.Gone
             && ex.Code is not (ErrorCode.ConcurrentChange or ErrorCode.ContractUnsupported))
         {
-            // The server no longer has the job or has finished it differently; repeating changes nothing.
+            // The server no longer has the job or has finished it differently; repeating changes nothing. The same status
+            // from a proxy says nothing about the job, so the receipt is then sent again.
         }
 
         Note(job, j => j with { ReceiptPending = false });

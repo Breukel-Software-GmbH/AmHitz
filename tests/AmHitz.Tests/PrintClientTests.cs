@@ -226,6 +226,81 @@ public sealed class PrintClientTests(TestApp app) : IClassFixture<TestApp>
         Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
     }
 
+    /// <summary>While the server is being replaced, its proxy answers with statuses that AmHitz uses as well.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Gone)]
+    public async Task ReceiptRefusedBySomebodyElse_IsSentAgainEvenAfterTheDeadline(HttpStatusCode status)
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var job = await computer.PrintAsync();
+        computer.Connection.Replacement = path => path.EndsWith("/receipt")
+            ? new HttpResponseMessage(status) { Content = new StringContent("<html>") } : null;
+        await computer.StepAsync();
+        Assert.True(computer.Local(job).ReceiptPending);
+
+        computer.Connection.IsBroken = _ => true;
+        app.Time.Advance(TimeSpan.FromMinutes(6));
+        await computer.StepAsync();
+        Assert.Equal(JobFailureReason.OutcomeUnknown, (await computer.OnServerAsync(job)).Reason);
+
+        computer.Connection.IsBroken = _ => false;
+        computer.Connection.Replacement = _ => null;
+        await computer.StepAsync();
+        Assert.False(computer.Local(job).ReceiptPending);
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+        Assert.Single(computer.Printer.Prints);
+    }
+
+    /// <summary>The code of a newer server is unknown here, but the refusal is still final.</summary>
+    [Fact]
+    public async Task ReceiptRefusedWithAnUnknownCode_IsNotRepeated()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var job = await computer.PrintAsync();
+        computer.Connection.Replacement = path => path.EndsWith("/receipt")
+            ? new HttpResponseMessage(HttpStatusCode.Conflict) { Content = JsonContent.Create(new { code = "fromTheFuture" }) } : null;
+
+        await computer.StepAsync();
+        Assert.False(computer.Local(job).ReceiptPending);
+    }
+
+    [Fact]
+    public async Task ReceiptThatFails_DoesNotHoldUpTheOthers()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        computer.Connection.Replacement = path => path.EndsWith("/receipt") ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
+        var first = await computer.PrintAsync();
+        var second = await computer.PrintAsync(TestComputer.Office);
+        await computer.StepAsync();
+        Assert.True(computer.Local(first).ReceiptPending);
+        Assert.True(computer.Local(second).ReceiptPending);
+
+        // The newest one is sent first.
+        var newest = computer.Client.Jobs[0].Id;
+        computer.Connection.Replacement = path => path.EndsWith($"{newest}/receipt") ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null;
+        app.Time.Advance(TimeSpan.FromMinutes(6));
+        Assert.Equal(TimeSpan.FromSeconds(8), await computer.StepAsync());
+
+        Assert.Equal([newest], computer.Client.Jobs.Where(j => j.ReceiptPending).Select(j => j.Id));
+    }
+
+    [Fact]
+    public async Task UnauthorizedBySomebodyElse_DoesNotEndThePairing()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        computer.Connection.Replacement = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized);
+        Assert.Equal(TimeSpan.FromSeconds(8), await computer.StepAsync());
+        Assert.Equal(ConnectionStatus.Disconnected, computer.Client.State.Connection);
+
+        computer.Connection.Replacement = _ => null;
+        await computer.StepAsync();
+        Assert.Equal(ConnectionStatus.Connected, computer.Client.State.Connection);
+
+        computer.Connection.Replacement = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized);
+        Assert.False(await computer.Client.UnpairAsync(Ct));
+    }
+
     /// <summary>A copied data folder: both clients have the same token, but only one knows about the print run.</summary>
     [Fact]
     public async Task ClientWithoutKnowledgeOfTheRun_LeavesTheReceiptToTheOther()
@@ -384,11 +459,17 @@ public sealed class PrintClientTests(TestApp app) : IClassFixture<TestApp>
             response.Content = JsonContent.Create(content! with { Contract = PrintContract.Version + 1 }, options: PrintContract.Json);
         };
 
-        Assert.Null(await computer.StepAsync());
+        Assert.Equal(TimeSpan.FromSeconds(60), await computer.StepAsync());
 
         Assert.Equal(ConnectionStatus.UpdateRequired, computer.Client.State.Connection);
         Assert.Equal(AmHitzText.Describe(ErrorCode.ContractUnsupported), computer.Client.State.Message);
         Assert.Empty(computer.Printer.Prints);
+
+        // The other version answered only during an update of the server.
+        computer.Connection.Intervention = null;
+        await computer.StepAsync();
+        Assert.Equal(ConnectionStatus.Connected, computer.Client.State.Connection);
+        Assert.Single(computer.Printer.Prints);
     }
 
     [Fact]

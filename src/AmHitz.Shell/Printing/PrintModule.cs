@@ -138,7 +138,8 @@ internal sealed class PrintModule : IShellModule
         }.Where(l => !string.IsNullOrEmpty(l)));
     }
 
-    public bool CanReconnect => Client.Pairing is not null && Client.State.Connection is ConnectionStatus.Disconnected or ConnectionStatus.NotPaired;
+    public bool CanReconnect => Client.Pairing is not null
+        && Client.State.Connection is ConnectionStatus.Disconnected or ConnectionStatus.NotPaired or ConnectionStatus.UpdateRequired;
 
     /// <summary>Pairs with a code that the user types into the print window.</summary>
     public async Task PairAsync(IShellDialogs dialogs)
@@ -173,8 +174,16 @@ internal sealed class PrintModule : IShellModule
     {
         if (!await dialogs.ConfirmAsync(ShellText.Get("Print_Unpair"), ShellText.Get("Print_UnpairText"), ShellText.Get("Print_UnpairAction")))
             return;
-        if (!await Client.UnpairAsync())
-            await dialogs.ShowMessageAsync(ShellText.Get("Print_NotInformed"), ShellText.Get("Print_NotInformedText"));
+
+        try
+        {
+            if (!await Client.UnpairAsync())
+                await dialogs.ShowMessageAsync(ShellText.Get("Print_NotInformed"), ShellText.Get("Print_NotInformedText"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await dialogs.ShowMessageAsync(ShellText.Get("Print_UnpairFailed"), ex.Message);
+        }
     }
 
     private async Task RunAsync()

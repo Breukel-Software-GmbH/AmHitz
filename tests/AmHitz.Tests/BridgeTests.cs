@@ -17,6 +17,7 @@ public sealed class BridgeTests : IAsyncLifetime
     private readonly TestView _view = new();
     private TestComputer _computer = null!;
     private ShellSession _session = null!;
+    private PrintModule _module = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -208,6 +209,27 @@ public sealed class BridgeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PairingThatCannotBeStoredOrRemoved_IsExplained()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "An open file blocks its replacement only on Windows.");
+        var settings = Path.Combine(_computer.Folder, "settings.json");
+        _view.Inputs.Enqueue(await _computer.World.PairingCodeAsync(await _computer.World.NewUserAsync()));
+        using (File.Open(settings, FileMode.Open, FileAccess.Read, FileShare.None))
+            await _module.PairAsync(_view);
+        Assert.Contains("The pairing cannot be stored on this computer.", Assert.Single(_view.Messages));
+        Assert.Null(_computer.Client.Pairing);
+
+        await _computer.PairAsync();
+        using (File.Open(settings, FileMode.Open, FileAccess.Read, FileShare.None))
+            await _module.UnpairAsync(_view);
+        Assert.StartsWith("The pairing cannot be removed.", _view.Messages[^1]);
+        Assert.NotNull(_computer.Client.Pairing);
+
+        await _module.UnpairAsync(_view);
+        Assert.Null(_computer.Client.Pairing);
+    }
+
+    [Fact]
     public async Task Changes_AreReportedOnceAndOnlyAfterConnecting()
     {
         _computer.Client.SetSharing("Storage", PrinterSharing.Owner);
@@ -225,6 +247,7 @@ public sealed class BridgeTests : IAsyncLifetime
         _computer.Connection.Intervention = (_, response) =>
         {
             response.StatusCode = System.Net.HttpStatusCode.Unauthorized;
+            response.Content = new StringContent("""{"code":"deviceTokenInvalid"}""", null, "application/json");
             return Task.CompletedTask;
         };
         _computer.Client.Wake();
@@ -271,7 +294,8 @@ public sealed class BridgeTests : IAsyncLifetime
         var store = new ShellStore(_computer.Folder);
         store.Save(new ShellSettings(TestComputer.Address));
         var options = new ShellOptions { AppId = "amhitz.test", AppName = "Example", AppVersion = "2.0.0", DataDirectory = _computer.Folder }.Validate();
-        _session = new ShellSession(options, store, [new PrintModule(_ => _computer.Client, _ => throw new NotSupportedException())], _view);
+        _module = new PrintModule(_ => _computer.Client, _ => throw new NotSupportedException());
+        _session = new ShellSession(options, store, [_module], _view);
         await _session.StartAsync();
     }
 

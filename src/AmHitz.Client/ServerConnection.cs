@@ -16,6 +16,11 @@ public sealed class ServerException(HttpStatusCode? status, ErrorCode? code, str
 
     public ErrorCode? Code { get; } = code;
 
+    /// <summary>The answer has a code of AmHitz, even if this version does not know it. A proxy sends only the status.</summary>
+    internal bool IsFromAmHitz => Code is not null || HasUnknownCode;
+
+    internal bool HasUnknownCode { get; init; }
+
     /// <summary>The same call may succeed later.</summary>
     public bool IsTransient
         => Status is null or HttpStatusCode.Locked or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
@@ -169,6 +174,9 @@ internal sealed class ServerConnection : IDisposable
             : error?.Code is null && response.StatusCode == HttpStatusCode.NotFound ? ClientText.Get("Error_OtherServer")
             : string.Format(CultureInfo.CurrentCulture, ClientText.Get("Error_Status"), (int)response.StatusCode);
         var detail = AmHitzText.Clean(error?.Detail);
-        return new ServerException(response.StatusCode, code, detail.Length == 0 ? text : $"{text} ({detail})");
+        return new ServerException(response.StatusCode, code, detail.Length == 0 ? text : $"{text} ({detail})")
+        {
+            HasUnknownCode = code is null && !string.IsNullOrEmpty(error?.Code),
+        };
     }
 }

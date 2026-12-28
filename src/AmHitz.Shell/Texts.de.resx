@@ -285,6 +285,9 @@
   <data name="Column_Status" xml:space="preserve">
     <value>Status</value>
   </data>
+  <data name="Print_UnpairFailed" xml:space="preserve">
+    <value>Die Kopplung lässt sich nicht aufheben.</value>
+  </data>
   <data name="Print_NotStored" xml:space="preserve">
     <value>Die Freigabe lässt sich nicht speichern.</value>
   </data>

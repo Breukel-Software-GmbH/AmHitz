@@ -54,6 +54,9 @@
   <data name="TokenUnreadable" xml:space="preserve">
     <value>Das gespeicherte Gerätetoken ist nicht lesbar ({0}). Bitte den Druckclient neu starten oder neu koppeln.</value>
   </data>
+  <data name="PairingNotStored" xml:space="preserve">
+    <value>Die Kopplung lässt sich auf diesem Rechner nicht speichern. Bitte freien Speicherplatz und Zugriffsrechte prüfen und mit einem neuen Code erneut koppeln. ({0})</value>
+  </data>
   <data name="TokenNotStored" xml:space="preserve">
     <value>Das Gerätetoken lässt sich auf diesem Rechner nicht geschützt ablegen: {0}</value>
   </data>
