@@ -20,6 +20,12 @@ public sealed class WindowsPrintOutput(string? outputFile = null) : IPrintOutput
     /// <summary>Windows.Data.Pdf uses 1/96 inch, printing 1/100 inch.</summary>
     private const double ToPrintUnits = 100d / 96d;
 
+    /// <summary>ERROR_CANCELLED; the message comes from Windows in the language of the user.</summary>
+    private const int Cancelled = 1223;
+
+    /// <summary>Replaced in tests, because nobody can press "Cancel" there.</summary>
+    internal PrintController Controller { get; init; } = new StandardPrintController();
+
     public IReadOnlyList<string> GetPrinters()
     {
         try
@@ -40,7 +46,7 @@ public sealed class WindowsPrintOutput(string? outputFile = null) : IPrintOutput
         using var print = new PrintDocument
         {
             DocumentName = title,
-            PrintController = new StandardPrintController(),
+            PrintController = Controller,
             OriginAtMargins = false,
         };
         print.PrinterSettings.PrinterName = printer;
@@ -78,6 +84,10 @@ public sealed class WindowsPrintOutput(string? outputFile = null) : IPrintOutput
         {
             throw new PrintOutputException(JobFailureReason.PrinterRejected, ex.Message, ex);
         }
+
+        // Some printers ask for a file name. If the user cancels, printing ends without an error and without a page.
+        if (number == 0)
+            throw new PrintOutputException(JobFailureReason.PrinterRejected, new Win32Exception(Cancelled).Message);
     }
 
     private static PdfDocument Open(InMemoryRandomAccessStream stream, byte[] pdf)

@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using System.Drawing.Printing;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Security.Cryptography;
 using AmHitz.Client;
@@ -83,6 +84,17 @@ public sealed class WindowsTests(TestApp app) : IClassFixture<TestApp>, IDisposa
     }
 
     [Fact]
+    public void CancelledFileDialog_IsNotReportedAsHandedOver()
+    {
+        CreateOutput();
+        var output = new WindowsPrintOutput { Controller = new CancellingController() };
+        var error = Assert.Throws<PrintOutputException>(() => output.Print(PdfPrinter, "x", TestPdf.WithPages(1)));
+
+        Assert.Equal(JobFailureReason.PrinterRejected, error.Reason);
+        Assert.False(string.IsNullOrEmpty(error.Detail));
+    }
+
+    [Fact]
     public void TokenProtection_IsReversibleAndDetectsChanges()
     {
         var protector = new DpapiTokenProtector();
@@ -103,6 +115,12 @@ public sealed class WindowsTests(TestApp app) : IClassFixture<TestApp>, IDisposa
         var output = new WindowsPrintOutput(_file);
         Assert.SkipUnless(output.GetPrinters().Contains(PdfPrinter), $"\"{PdfPrinter}\" is not set up.");
         return output;
+    }
+
+    /// <summary>Behaves like Windows when the user cancels the dialog for the file name.</summary>
+    private sealed class CancellingController : PrintController
+    {
+        public override void OnStartPrint(PrintDocument document, PrintEventArgs e) => e.Cancel = true;
     }
 
     /// <summary>The spooler completes the file only after the handover.</summary>

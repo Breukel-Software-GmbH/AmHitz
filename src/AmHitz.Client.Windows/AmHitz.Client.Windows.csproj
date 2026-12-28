@@ -11,6 +11,7 @@
     <PackageReference Include="System.Drawing.Common" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <ProjectReference Include="..\AmHitz.Client\AmHitz.Client.csproj" />
+    <InternalsVisibleTo Include="AmHitz.Client.Windows.Tests" />
   </ItemGroup>
 
 </Project>
