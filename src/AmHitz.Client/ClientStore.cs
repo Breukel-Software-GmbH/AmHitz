@@ -177,8 +177,8 @@ internal sealed class ClientStore : IDisposable
     {
         lock (_lock)
         {
-            _token = null;
             Apply(_settings with { Pairing = null, ProtectedToken = null });
+            _token = null;
         }
 
         Changed?.Invoke();
@@ -283,7 +283,10 @@ internal sealed class ClientStore : IDisposable
         }
     }
 
-    /// <summary>Replaces the file in one step, so that a crash never leaves half a state behind.</summary>
+    /// <summary>
+    /// Replaces the file in one step, so that a crash never leaves half a state behind. Afterwards the new state survives a
+    /// power cut as well: a handover that is forgotten would be reported as "nothing was printed".
+    /// </summary>
     private void Write<T>(string file, T content)
     {
         ObjectDisposedException.ThrowIf(_closed, this);
@@ -299,7 +302,7 @@ internal sealed class ClientStore : IDisposable
                     stream.Flush(flushToDisk: true);
                 }
 
-                File.Move(fresh, path, overwrite: true);
+                DurableFile.Replace(fresh, path);
                 return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 5)
