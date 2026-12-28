@@ -732,6 +732,64 @@ public sealed class PairingTests(TestApp app) : IClassFixture<TestApp>
     [InlineData("https://user:secret@app.example.com")]
     public void ServerAddress_RefusesUnsuitableOnes(string input) => Assert.False(ServerAddress.TryParse(input, out _));
 
+    [Theory]
+    [InlineData("http://localhost/settings", HttpStatusCode.NotFound)]
+    [InlineData("http://localhost/settings", HttpStatusCode.OK)]
+    [InlineData("http://localhost/settings/printing", HttpStatusCode.Redirect)]
+    public async Task Pairing_WithTheAddressOfAPage_FindsTheServer(string entered, HttpStatusCode status)
+    {
+        using var computer = new TestComputer(app);
+        computer.Connection.Replacement = path => AnswerOfAPage(path, status);
+        Assert.True(ServerAddress.TryParse(entered, out var address));
+
+        var code = await computer.World.PairingCodeAsync(await computer.World.NewUserAsync());
+        Assert.Equal(TestComputer.Address, (await computer.Client.PairAsync(code, address, ct: Ct)).Server);
+        Assert.Equal(TestComputer.Address, computer.Client.LastServer);
+        await computer.StepAsync();
+        Assert.Equal(ConnectionStatus.Connected, computer.Client.State.Connection);
+    }
+
+    [Fact]
+    public async Task Pairing_SearchesOnlyAfterAFinalAnswerOfSomebodyElse()
+    {
+        using var computer = new TestComputer(app);
+        var page = new Uri(TestComputer.Address, "settings/");
+
+        // Silence and temporary failures say nothing about the address.
+        computer.Connection.IsBroken = _ => true;
+        await FailAsync(page, null, 1);
+        computer.Connection.IsBroken = _ => false;
+        computer.Connection.Replacement = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
+        await FailAsync(page, HttpStatusCode.BadGateway, 1);
+
+        // A refusal of AmHitz is final, also above the page.
+        computer.Connection.Replacement = _ => null;
+        await FailAsync(TestComputer.Address, HttpStatusCode.Forbidden, 1);
+        computer.Connection.Replacement = path => AnswerOfAPage(path, HttpStatusCode.NotFound);
+        await FailAsync(page, HttpStatusCode.Forbidden, 2);
+
+        // Nothing there at all: the first answer counts.
+        computer.Connection.Replacement = path => new HttpResponseMessage(
+            path.StartsWith("/settings/") ? HttpStatusCode.NotFound : HttpStatusCode.MethodNotAllowed);
+        await FailAsync(page, HttpStatusCode.NotFound, 2);
+
+        // A fixed address comes from the developer and is not corrected.
+        computer.Start(options: computer.Options with { Server = page });
+        computer.Connection.Replacement = path => AnswerOfAPage(path, HttpStatusCode.NotFound);
+        await FailAsync(null, HttpStatusCode.NotFound, 1);
+
+        async Task FailAsync(Uri? server, HttpStatusCode? status, int requests)
+        {
+            var before = computer.Connection.Requests.Count;
+            var error = await Assert.ThrowsAsync<ServerException>(() => computer.Client.PairAsync("ABCD-2345", server, ct: Ct));
+            Assert.Equal((status, requests), (error.Status, computer.Connection.Requests.Count - before));
+            Assert.Null(computer.Client.Pairing);
+        }
+    }
+
+    private static HttpResponseMessage? AnswerOfAPage(string path, HttpStatusCode status)
+        => path.StartsWith("/settings/") ? new HttpResponseMessage(status) { Content = new StringContent("<html></html>", null, "text/html") } : null;
+
     private static async Task<List<string>> TargetsAsync(TestComputer computer, TestUser user)
         => (await computer.World.TargetsAsync(user)).Where(t => t.DeviceId == computer.DeviceId).Select(t => t.Printer).Order().ToList();
 }

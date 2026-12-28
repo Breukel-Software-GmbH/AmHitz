@@ -4,7 +4,7 @@ HTTP contract between the server and a print client. The client polls; the serve
 
 ## Basics
 
-- Base path of the device endpoints: `/amhitz/print/device`. The host may put a prefix in front. The client gets the server address including that prefix.
+- Base path of the device endpoints: `/amhitz/print/device`. The host may put a prefix in front. The client gets the server address including that prefix. If a user enters the address of a page below it and the answer to `POST /pairing` does not come from AmHitz, the client tries the folders above it on the same host and keeps the address that answers. A fixed address is used as it is.
 - HTTPS is required except for direct connections from the same computer. Behind a reverse proxy, the scheme counts that the host accepts from a proxy it trusts. The host can switch this off.
 - JSON in camelCase, enums as strings, times in UTC (ISO 8601), ids as GUIDs in the form `00000000-0000-0000-0000-000000000000`.
 - `Authorization: Bearer <device token>` on every call except pairing. Tokens never appear in addresses or logs.

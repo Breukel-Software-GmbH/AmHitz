@@ -102,7 +102,10 @@ public sealed class PrintClient : IDisposable
     }
 
     /// <summary>Redeems the pairing code. Only the device token is stored, not the code.</summary>
-    /// <param name="server">Address chosen by the user; ignored if <see cref="ClientOptions.Server"/> is set.</param>
+    /// <param name="server">
+    /// Address chosen by the user; ignored if <see cref="ClientOptions.Server"/> is set. It may be the address of a page
+    /// inside of the application: the client also asks the folders above it, and the pairing names the one that answered.
+    /// </param>
     /// <param name="allowHttp">The user has explicitly agreed to a connection without HTTPS.</param>
     /// <exception cref="ServerException">With a message for the user.</exception>
     public async Task<Pairing> PairAsync(string code, Uri? server = null, bool allowHttp = false, CancellationToken ct = default)
@@ -111,8 +114,10 @@ public sealed class PrintClient : IDisposable
         if (!allowHttp && !(_options.Server is not null && _options.AllowHttp) && !ServerAddress.IsProtected(address))
             throw new ServerException(null, null, ClientText.Get("Error_NotEncrypted"));
 
-        var response = await _server.PairAsync(address,
-            new PairingRequest(code.Trim(), _store.InstallationId, Environment.MachineName, PlatformName, _options.AppVersion), ct);
+        var request = new PairingRequest(code.Trim(), _store.InstallationId, Environment.MachineName, PlatformName, _options.AppVersion);
+        (address, var response) = _options.Server is null
+            ? await FindAndPairAsync(address, request, ct)
+            : (address, await _server.PairAsync(address, request, ct));
         if (response.Contract != PrintContract.Version)
             throw new ServerException(null, ErrorCode.ContractUnsupported, AmHitzText.Describe(ErrorCode.ContractUnsupported));
 
@@ -134,6 +139,31 @@ public sealed class PrintClient : IDisposable
         SetState(new PrintClientState(ConnectionStatus.Connecting));
         Wake();
         return pairing;
+    }
+
+    /// <summary>
+    /// People copy the address of the page they are looking at. Its path cannot simply be cut off, because the
+    /// application may have a prefix. The search stays on the same host and ends with the first answer of AmHitz.
+    /// </summary>
+    private async Task<(Uri Server, PairingResponse Response)> FindAndPairAsync(Uri entered, PairingRequest request, CancellationToken ct)
+    {
+        ServerException? first = null;
+        for (var address = entered; ; address = new Uri(address, "../"))
+        {
+            try
+            {
+                return (address, await _server.PairAsync(address, request, ct));
+            }
+            catch (ServerException ex) when (ex.IsFromSomebodyElse && address.AbsolutePath != "/")
+            {
+                first ??= ex;
+            }
+            catch (ServerException ex) when (first is not null && !ex.IsFromAmHitz)
+            {
+                // Nothing found: the answer of the address that the user knows explains more.
+                throw first;
+            }
+        }
     }
 
     /// <summary>Deletes the pairing on this computer and, if it can be reached, on the server.</summary>

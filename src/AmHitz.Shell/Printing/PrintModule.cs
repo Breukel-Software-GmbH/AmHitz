@@ -188,8 +188,9 @@ internal sealed class PrintModule : IShellModule
 
     private async Task RunAsync()
     {
-        // Another server was set while this module was not part of the program.
-        if (Client.Pairing is { } pairing && pairing.Server != Server)
+        // Another server was set while this module was not part of the program. The address of the window may be a page
+        // below the server of the pairing.
+        if (Client.Pairing is { } pairing && !pairing.Server.IsBaseOf(Server))
             await ((Task)Client.UnpairAsync(_end.Token)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Client.RunAsync(_end.Token);
     }

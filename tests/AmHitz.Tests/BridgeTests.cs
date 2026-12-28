@@ -379,6 +379,25 @@ public sealed class BridgeTests : IAsyncLifetime
         Assert.Equal(other, new ShellStore(_computer.Folder).Settings.Server);
     }
 
+    [Theory]
+    [InlineData("http://localhost/settings/", true)]
+    [InlineData("http://other.example.com/settings/", false)]
+    public async Task Start_KeepsOnlyThePairingOfItsServer(string window, bool kept)
+    {
+        await _computer.PairAsync();
+        var store = new ShellStore(_computer.Folder);
+        store.Save(new ShellSettings(new Uri(window)));
+        var module = new PrintModule(_ => _computer.Client, _ => throw new NotSupportedException());
+        await using var session = new ShellSession(_session.Options, store, [module], _view);
+        await session.StartAsync();
+
+        if (kept)
+            await TestComputer.WaitAsync(() => _computer.Client.State.Connection == ConnectionStatus.Connected);
+        else
+            await TestComputer.WaitAsync(() => _computer.Client.Pairing is null);
+        Assert.Equal(kept, _computer.Client.Pairing is not null);
+    }
+
     [Fact]
     public async Task Modules_CannotUseNamesOfOthers()
     {

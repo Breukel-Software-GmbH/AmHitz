@@ -21,6 +21,10 @@ public sealed class ServerException(HttpStatusCode? status, ErrorCode? code, str
 
     internal bool HasUnknownCode { get; init; }
 
+    /// <summary>There was a final answer, but not from AmHitz: for example a page of the application or a redirect.</summary>
+    internal bool IsFromSomebodyElse
+        => !IsFromAmHitz && (Status is null ? InnerException is JsonException or NotSupportedException : !IsTransient);
+
     /// <summary>The same call may succeed later.</summary>
     public bool IsTransient
         => Status is null or HttpStatusCode.Locked or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
