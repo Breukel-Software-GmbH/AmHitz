@@ -140,8 +140,10 @@ public sealed class ServerSetupTests
         await client.AcceptAsync(jobs[0].Id);
         var starts = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.StartAsync(jobs[0].Id, Guid.NewGuid(), sha)));
         Assert.Single(starts, r => r.IsSuccessStatusCode);
+        app.Time.Advance(TimeSpan.FromMinutes(6));
         await client.WorkAsync();
-        Assert.Equal(JobFailureReason.OutcomeUnknown, (await world.JobAsync(user, jobs[0].Id)).Reason);
+        await world.CleanUpAsync();
+        Assert.Equal(JobFailureReason.OutcomeUnknown, (await world.RowAsync(jobs[0].Id)).Reason);
 
         var second = await world.PrintAsync(user, client.Id, Office.Name);
         await client.WorkAsync();

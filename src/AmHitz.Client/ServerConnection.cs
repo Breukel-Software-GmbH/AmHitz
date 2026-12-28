@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace AmHitz.Client;
 
 /// <summary>Refusal or silence of the server. The message is meant for the user and contains neither token nor code.</summary>
-/// <param name="status"><c>null</c> if there was no answer.</param>
+/// <param name="status"><c>null</c> if there was no answer, or none that fits the contract.</param>
 /// <param name="code"><c>null</c> if the answer does not come from AmHitz or the code is unknown.</param>
 public sealed class ServerException(HttpStatusCode? status, ErrorCode? code, string message, Exception? inner = null)
     : Exception(message, inner)
@@ -71,10 +71,10 @@ internal sealed class ServerConnection : IDisposable
             throw new ServerException(null, null, ClientText.Get("Error_FileSize"));
 
         var grant = await SendWithTokenAsync(HttpMethod.Post, $"jobs/{jobId}/accept", null, null, ReadJsonAsync<DownloadGrant>, CallTimeout, ct);
-        return await SendWithTokenAsync(HttpMethod.Get, $"jobs/{jobId}/file", null, grant.DownloadToken, async (content, cancel) =>
+        return await SendWithTokenAsync(HttpMethod.Get, $"jobs/{jobId}/file", null, grant.DownloadToken, async (response, cancel) =>
         {
             var file = new byte[size];
-            await using var stream = await content.ReadAsStreamAsync(cancel);
+            await using var stream = await response.Content.ReadAsStreamAsync(cancel);
             await stream.ReadExactlyAsync(file, cancel);
             return await stream.ReadAsync(new byte[1], cancel) == 0
                 ? file
@@ -88,18 +88,24 @@ internal sealed class ServerConnection : IDisposable
     public Task AcknowledgeAsync(Guid jobId, ReceiptRequest receipt, CancellationToken ct)
         => CallAsync(HttpMethod.Post, $"jobs/{jobId}/receipt", receipt, ct);
 
+    /// <summary>
+    /// Calls without a result. Only 204 confirms them: any other success may come from a proxy or a sign-in page, and
+    /// then the server knows nothing about the call.
+    /// </summary>
     private Task CallAsync(HttpMethod method, string path, object? content, CancellationToken ct)
-        => SendWithTokenAsync(method, path, content, null, (_, _) => Task.FromResult(true), CallTimeout, ct);
+        => SendWithTokenAsync(method, path, content, null, (response, _) => response.StatusCode == HttpStatusCode.NoContent
+            ? Task.FromResult(true)
+            : throw new ServerException(null, null, ClientText.Get("Error_OtherServer")), CallTimeout, ct);
 
     private Task<T> SendWithTokenAsync<T>(HttpMethod method, string path, object? content, string? downloadToken,
-        Func<HttpContent, CancellationToken, Task<T>> read, TimeSpan timeout, CancellationToken ct)
+        Func<HttpResponseMessage, CancellationToken, Task<T>> read, TimeSpan timeout, CancellationToken ct)
         => _store.Access is { } access
             ? SendAsync(method, access.Server, access.Token, path, content, downloadToken, read, timeout, ct)
             : Task.FromException<T>(new ServerException(
                 HttpStatusCode.Unauthorized, ErrorCode.DeviceTokenInvalid, ClientText.Describe(ConnectionStatus.NotPaired)));
 
     private async Task<T> SendAsync<T>(HttpMethod method, Uri server, string? token, string path, object? content,
-        string? downloadToken, Func<HttpContent, CancellationToken, Task<T>> read, TimeSpan timeout, CancellationToken ct)
+        string? downloadToken, Func<HttpResponseMessage, CancellationToken, Task<T>> read, TimeSpan timeout, CancellationToken ct)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancel.CancelAfter(timeout);
@@ -117,7 +123,7 @@ internal sealed class ServerConnection : IDisposable
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel.Token);
             if (!response.IsSuccessStatusCode)
                 throw await ReadErrorAsync(response, cancel.Token);
-            return await read(response.Content, cancel.Token);
+            return await read(response, cancel.Token);
         }
         catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
         {
@@ -137,8 +143,8 @@ internal sealed class ServerConnection : IDisposable
         }
     }
 
-    private static async Task<T> ReadJsonAsync<T>(HttpContent content, CancellationToken ct)
-        => await content.ReadFromJsonAsync<T>(PrintContract.Json, ct) ?? throw new JsonException();
+    private static async Task<T> ReadJsonAsync<T>(HttpResponseMessage response, CancellationToken ct)
+        => await response.Content.ReadFromJsonAsync<T>(PrintContract.Json, ct) ?? throw new JsonException();
 
     private static async Task<ServerException> ReadErrorAsync(HttpResponseMessage response, CancellationToken ct)
     {

@@ -71,9 +71,9 @@ An unknown reason is read as `other`. `interrupted` means that the client was st
 The server accepts `start` for a job with **one** `printRunId` only. For the client:
 
 1. Create a new `printRunId` and **store it permanently** before calling `start`.
-2. Print only after the 204. If the answer was lost, repeat the call with the same id.
-3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it.
-4. A job that arrives **with** a `printRunId` has already been started. Never print it. Send only the receipt: `handedOver: true` if the local store says so, `false` with `interrupted` if it proves that the handover never began, otherwise `false` with `outcomeUnknown`.
+2. Print only after exactly 204. Any other success does not come from the server and confirms nothing. If the answer was lost, repeat the call with the same id.
+3. Record locally that the handover begins, print, store the result, then send the receipt. Repeat the receipt until the server accepts it with exactly 204 or refuses it for good.
+4. A job that arrives **with** a `printRunId` has already been started. Never print it. If the local store knows this `printRunId`, send only the receipt: `handedOver: true` if the store says so, `false` with `interrupted` if it proves that the handover never began, `false` with `outcomeUnknown` if the client was stopped during the handover. If the store does not know it, send **nothing**: a receipt is final, and another client may still know the outcome.
 
 If something fails before `start`, the client sends a receipt with `handedOver: false`, without `printRunId`, and with a reason. If no receipt arrives within five minutes after the start, the server sets `failed` with `outcomeUnknown`.
 

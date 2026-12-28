@@ -155,6 +155,11 @@ public sealed class PrintClientTests(TestApp app) : IClassFixture<TestApp>
 
         computer.Start();
         await computer.StepAsync();
+        // The client knows nothing about the run, so it reports nothing.
+        Assert.Equal(JobStatus.Started, (await computer.OnServerAsync(job)).Status);
+        app.Time.Advance(TimeSpan.FromMinutes(6));
+        await computer.World.CleanUpAsync();
+        await computer.StepAsync();
 
         Assert.Single(computer.Printer.Prints);
         Assert.Equal(JobFailureReason.OutcomeUnknown, (await computer.OnServerAsync(job)).Reason);
@@ -178,6 +183,77 @@ public sealed class PrintClientTests(TestApp app) : IClassFixture<TestApp>
 
         Assert.True(lost > 1);
         Assert.Single(computer.Printer.Prints);
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+    }
+
+    /// <summary>Only 204 confirms the start. The server has not heard of it, so nothing may go to the printer.</summary>
+    [Fact]
+    public async Task StartAnsweredBySomebodyElse_DoesNotPrint()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var job = await computer.PrintAsync();
+        computer.Connection.Replacement = path => path.EndsWith("/start") ? new HttpResponseMessage(HttpStatusCode.OK) : null;
+
+        await computer.Client.StepAsync(Ct);
+        await TestComputer.WaitAsync(() => computer.Connection.Requests.Count(r => r.Path.EndsWith("/start")) >= 2
+            || computer.Local(job) is { IsFinished: true });
+
+        Assert.Empty(computer.Printer.Prints);
+        Assert.Equal(JobStatus.Accepted, (await computer.OnServerAsync(job)).Status);
+
+        computer.Connection.Replacement = _ => null;
+        await computer.Client.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        Assert.Single(computer.Printer.Prints);
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+    }
+
+    [Fact]
+    public async Task ReceiptAnsweredBySomebodyElse_StaysPending()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var job = await computer.PrintAsync();
+        computer.Connection.Replacement = path => path.EndsWith("/receipt") ? new HttpResponseMessage(HttpStatusCode.OK) : null;
+
+        await computer.StepAsync();
+        Assert.True(computer.Local(job).ReceiptPending);
+        Assert.Equal(JobStatus.Started, (await computer.OnServerAsync(job)).Status);
+
+        computer.Connection.Replacement = _ => null;
+        await computer.StepAsync();
+        await computer.StepAsync();
+        Assert.False(computer.Local(job).ReceiptPending);
+        Assert.Single(computer.Printer.Prints);
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
+    }
+
+    /// <summary>A copied data folder: both clients have the same token, but only one knows about the print run.</summary>
+    [Fact]
+    public async Task ClientWithoutKnowledgeOfTheRun_LeavesTheReceiptToTheOther()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var copy = Directory.CreateDirectory(Path.Combine(computer.Folder, "copy")).FullName;
+        File.Copy(Path.Combine(computer.Folder, "settings.json"), Path.Combine(copy, "settings.json"));
+        var printer = new TestPrinter();
+        using var other = new PrintClient(computer.Options with { DataDirectory = copy }, printer, new TestProtector(),
+            new TestConnection { InnerHandler = app.CreateHandler() }, app.Time);
+
+        computer.Printer.Block(TestComputer.Hall);
+        var job = await computer.PrintAsync();
+        await computer.Client.StepAsync(Ct);
+        await TestComputer.WaitAsync(() => computer.Printer.Prints.Count == 1);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await other.StepAsync(Ct);
+            await other.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        }
+
+        Assert.Equal(JobStatus.Started, (await computer.OnServerAsync(job)).Status);
+        computer.Printer.Release();
+        await computer.Client.WhenIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        Assert.Single(computer.Printer.Prints);
+        Assert.Empty(printer.Prints);
         Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(job)).Status);
     }
 

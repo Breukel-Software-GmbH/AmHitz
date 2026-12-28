@@ -87,7 +87,10 @@ public sealed class ReferenceClient(HttpClient http)
             if (job.PrintRunId is not null)
             {
                 // After a crash: only report what the disk knows. Nothing is printed again.
-                var handedOver = _disk.GetValueOrDefault(job.Id).HandedOver;
+                if (!_disk.TryGetValue(job.Id, out var known) || known.PrintRunId != job.PrintRunId)
+                    continue;
+
+                var handedOver = known.HandedOver;
                 (await AcknowledgeAsync(job.Id, handedOver, job.PrintRunId, handedOver ? null : JobFailureReason.OutcomeUnknown))
                     .EnsureSuccessStatusCode();
                 continue;

@@ -160,6 +160,9 @@ public sealed class TestConnection : DelegatingHandler
     /// <summary>Requests that the server processes but whose answer is lost.</summary>
     public Predicate<string> LosesAnswer { get; set; } = _ => false;
 
+    /// <summary>Answers of somebody else, for example a proxy. The request does not reach the server.</summary>
+    public Func<string, HttpResponseMessage?> Replacement { get; set; } = _ => null;
+
     /// <summary>Changes answers.</summary>
     public Func<string, HttpResponseMessage, Task>? Intervention { get; set; }
 
@@ -169,6 +172,8 @@ public sealed class TestConnection : DelegatingHandler
         _requests.Enqueue((path, request.Headers.Authorization?.Parameter));
         if (IsBroken(path))
             throw new HttpRequestException("connection broken");
+        if (Replacement(path) is { } replacement)
+            return replacement;
 
         var response = await base.SendAsync(request, cancellationToken);
         if (LosesAnswer(path))

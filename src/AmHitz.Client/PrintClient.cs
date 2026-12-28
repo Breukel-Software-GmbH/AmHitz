@@ -8,7 +8,7 @@ namespace AmHitz.Client;
 /// <summary>
 /// Polls for jobs and prints them. The order prevents second copies: store the id of the print run, have the server
 /// confirm the start, record the handover, print, store the result, acknowledge. A job that the server already delivers
-/// with a print run is only acknowledged.
+/// with a print run is never printed, only acknowledged if the local store knows how that run ended.
 /// </summary>
 public sealed class PrintClient : IDisposable
 {
@@ -326,10 +326,11 @@ public sealed class PrintClient : IDisposable
 
         if (job.PrintRunId is { } started)
         {
-            // "Handing over" is stored before printing. If it is not there, nothing went to the printer.
-            var certainlyNotPrinted = local is { Status: LocalJobStatus.Downloaded } && local.PrintRunId == started;
-            await FailAsync(template, started,
-                certainlyNotPrinted ? JobFailureReason.Interrupted : JobFailureReason.OutcomeUnknown, null, ct);
+            // "Handing over" is stored before printing. If it is not there, nothing went to the printer. Without a record
+            // of this run its outcome may be known elsewhere, for example to a client with a copy of the data folder. A
+            // receipt is final and would shut out that answer, so the deadline of the server decides instead.
+            if (local is { Status: LocalJobStatus.Downloaded } && local.PrintRunId == started)
+                await FailAsync(template, started, JobFailureReason.Interrupted, null, ct);
             return;
         }
 
