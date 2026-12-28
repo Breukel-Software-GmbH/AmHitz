@@ -4,6 +4,8 @@
 
 Please do not open a public issue. Report it privately on GitHub: open the [Security tab](https://github.com/Breukel-Software-GmbH/AmHitz/security) of this repository and choose **Report a vulnerability**. Only you and the maintainers can see the report.
 
+If you cannot use GitHub, you can report the vulnerability by email to [posteingang@breukel.com](mailto:posteingang@breukel.com); please do not open a public issue.
+
 Helpful are:
 
 - the affected package and version, and the operating system

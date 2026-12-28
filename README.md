@@ -35,3 +35,7 @@ Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 ## License
 
 [MIT](LICENSE). Components of others: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).
+
+---
+
+Maintained by [Breukel Software GmbH](https://www.breukel.com/en/?utm_source=github&utm_medium=readme).
