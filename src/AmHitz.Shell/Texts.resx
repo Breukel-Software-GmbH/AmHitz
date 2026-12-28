@@ -228,6 +228,15 @@
   <data name="Print_PairFailed" xml:space="preserve">
     <value>Pairing has failed.</value>
   </data>
+  <data name="Print_Share" xml:space="preserve">
+    <value>Allow {0} to share a printer?</value>
+  </data>
+  <data name="Print_ShareText" xml:space="preserve">
+    <value>The page wants to change the sharing of "{0}" from {1} to {2}.</value>
+  </data>
+  <data name="Print_ShareAction" xml:space="preserve">
+    <value>Share</value>
+  </data>
   <data name="Print_Code" xml:space="preserve">
     <value>Pairing code</value>
   </data>

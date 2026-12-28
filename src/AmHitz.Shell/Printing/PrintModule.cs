@@ -32,7 +32,7 @@ internal sealed class PrintModule : IShellModule
     private IPrintWindow? _window;
     private Task _work = Task.CompletedTask;
     private string? _reported;
-    private bool _pairing;
+    private bool _questionOpen;
 
     public PrintModule(Func<ClientOptions, PrintClient> createClient, Func<PrintModule, IPrintWindow> createWindow)
     {
@@ -81,7 +81,7 @@ internal sealed class PrintModule : IShellModule
         => method switch
         {
             StatusMethod => GetStatus(),
-            SetSharingMethod => SetSharing(BridgeData.Read<SharingData>(data)),
+            SetSharingMethod => await SetSharingFromPageAsync(BridgeData.Read<SharingData>(data), ct),
             PairMethod => await PairAsync(BridgeData.Read<PairData>(data), ct),
             _ => throw new BridgeException(BridgeError.UnknownMethod),
         };
@@ -208,11 +208,31 @@ internal sealed class PrintModule : IShellModule
         return new PrintStatus(state.Connection == ConnectionStatus.NotPaired ? null : Client.Pairing?.DeviceId, notice, Client.GetPrinters());
     }
 
-    private PrintStatus SetSharing(SharingData wish)
+    private async Task<PrintStatus> SetSharingFromPageAsync(SharingData wish, CancellationToken ct)
     {
         // Only existing printers: otherwise a page could share one that is set up later.
-        if (!Client.GetPrinters().Any(p => p.Name == wish.Printer))
-            throw new BridgeException(BridgeError.Invalid);
+        var printer = Client.GetPrinters().FirstOrDefault(p => p.Name == wish.Printer)
+            ?? throw new BridgeException(BridgeError.Invalid);
+
+        // Extending a sharing needs the user's agreement outside the web page.
+        if (wish.Sharing > printer.Sharing)
+        {
+            if (_questionOpen)
+                throw new BridgeException(BridgeError.Busy);
+
+            _questionOpen = true;
+            try
+            {
+                var text = ShellText.Get("Print_ShareText", wish.Printer,
+                    AmHitzText.Describe(printer.Sharing), AmHitzText.Describe(wish.Sharing));
+                if (!await Host.ConfirmAsync(ShellText.Get("Print_Share", Options.AppName), text, ShellText.Get("Print_ShareAction"), ct))
+                    throw new BridgeException(BridgeError.Declined);
+            }
+            finally
+            {
+                _questionOpen = false;
+            }
+        }
 
         Client.SetSharing(wish.Printer, wish.Sharing);
         return GetStatus();
@@ -222,10 +242,10 @@ internal sealed class PrintModule : IShellModule
     {
         if (wish.Code.Length is 0 or > MaxCodeLength)
             throw new BridgeException(BridgeError.Invalid);
-        if (_pairing)
+        if (_questionOpen)
             throw new BridgeException(BridgeError.Busy);
 
-        _pairing = true;
+        _questionOpen = true;
         try
         {
             // Without this question an injected script could connect the computer to a foreign account.
@@ -239,7 +259,7 @@ internal sealed class PrintModule : IShellModule
         }
         finally
         {
-            _pairing = false;
+            _questionOpen = false;
         }
     }
 

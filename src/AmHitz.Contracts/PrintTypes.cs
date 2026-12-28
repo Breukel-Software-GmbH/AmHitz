@@ -2,7 +2,8 @@
 
 /// <summary>
 /// Who may print on a printer. This is decided at the print client, in the shell also by the page of the application. The
-/// server never changes it.
+/// server never changes it. The values are ordered from the most restricted to the widest sharing: the shell asks the
+/// user before the page extends a sharing (None to Owner or Group, Owner to Group).
 /// </summary>
 public enum PrinterSharing
 {

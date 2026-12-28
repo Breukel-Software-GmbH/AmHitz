@@ -2,7 +2,7 @@
 
 For the maintainer. The workflow [publish.yml](../../.github/workflows/publish.yml) runs all tests, packs the packages and, only if asked, publishes them on nuget.org. It never starts by itself.
 
-A published version cannot be deleted or replaced, only unlisted. The open questions in the [concept](../explanation/concept.md#9-open-questions) should be settled before the first one.
+A published version cannot be deleted or replaced, only unlisted. The [decisions before publication](../explanation/concept.md#9-decisions-before-publication) are settled.
 
 ## Set up once
 

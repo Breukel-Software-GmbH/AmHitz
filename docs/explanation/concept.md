@@ -3,7 +3,7 @@
 - **Status:** approved; printing and the shell are built
 - **Date:** 2026-12-27
 
-Section 9 lists the questions that are still open.
+Section 9 lists the decisions settled before publication.
 
 ## 1. Goal
 
@@ -138,13 +138,11 @@ Both use English names, strings for enums, and codes instead of sentences for er
 | **Microsoft.Data.Sqlite 11.0** may lose a write that returns values (dotnet/efcore#39947). | Could not be reproduced. The package still writes inside explicit transactions. |
 | **Names.** `AmHitz` was free on NuGet and GitHub on 2026-12-27. | This is not a trademark search. |
 
-## 9. Open questions
+## 9. Decisions before publication
 
-**Before publication**
-
-1. Is Apple silicon with macOS 15 or later enough? The shell is built on this assumption.
-2. Which author address should published commits carry?
-3. Programs for Windows contain `Microsoft.Windows.SDK.NET.dll`. Its license is the Windows SDK license, not one of the allowed ones. Is that acceptable for shipped programs? The packages do not contain the file.
+1. **Mac support:** Apple silicon with macOS 15 or later is enough. The shell is built on this assumption.
+2. **Author address:** Published commits keep the current author address.
+3. **Windows SDK license:** Programs for Windows contain `Microsoft.Windows.SDK.NET.dll` under the Windows SDK license. This is acceptable for shipped programs; the packages do not contain the file.
 
 ## 10. Roadmap
 

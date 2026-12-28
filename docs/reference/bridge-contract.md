@@ -63,7 +63,7 @@ This also applies to redirects. Certificate errors cannot be skipped. On Windows
 
 - A message has at most 4096 characters, an `id` 1 to 64.
 - A message without a readable `id` and `method`, or with duplicate fields, gets no answer. Wrong types and missing fields inside `data` give `invalid`. Unknown fields are ignored.
-- Default timeouts: 3 s for `connect`, 10 s for other calls. Pairing waits for the user until the code expires.
+- Default timeouts: 3 s for `connect`, 10 s for other calls. Pairing waits for the user until the code expires. `printing.setSharing` also waits for the user when it extends a sharing; pass a longer timeout for it as for pairing.
 
 ## Methods
 
@@ -84,9 +84,17 @@ The event `printing.changed` carries no data; the page asks for the status again
 2. The shell asks the user in a dialog outside the web page. Without this, an injected script could connect the computer to a foreign account.
 3. The shell exchanges the code for a token at the configured server and stores it protected.
 
-With this answer the user also allows the page to share printers: `printing.setSharing` works without another question, also for the whole group. Every script of the page can call it. The user sees the sharing in the print window and can withdraw it there.
+Pairing does not allow the page to extend the sharing of a printer. Every extension needs the user's agreement in a dialog outside the web page, see [Sharing](#sharing). The user sees the sharing in the print window and can withdraw it there.
 
 The token never appears in an answer, and the code never appears in an error. The shell does not know who is signed in to the page. A page should compare `deviceId` with the devices of its user before showing printers.
+
+## Sharing
+
+`printing.setSharing` may reduce or keep a printer's sharing without a question. Extending a sharing (`none` to `owner` or `group`, `owner` to `group`) requires the user's confirmation in a dialog outside the web page:
+
+- If the user declines, the call fails with `declined` and the sharing does not change.
+- While a question of the print module is open (pairing or extending a sharing), another question fails with `busy`.
+- Every script of the page can request a change, but the shell asks before every extension.
 
 ## Error codes
 

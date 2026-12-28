@@ -109,7 +109,7 @@ byId('pair').onclick = () => run(async () => {
 });
 // In the desktop shell the page can set up printing on this computer. In a normal browser this section stays hidden.
 const sharingText = { none: 'Not shared', owner: 'Only for me', group: 'For my department' };
-const pairingTimeoutMs = 10 * 60 * 1000;
+const answerTimeoutMs = 10 * 60 * 1000;
 let shell = null;
 
 async function connectShell() {
@@ -147,6 +147,8 @@ function showPrinters(printers) {
   sorted.forEach((p, index) => {
     let item = [...list.children].find(i => i.dataset.name === p.name);
     if (!item) {
+      item = document.createElement('li');
+      item.dataset.name = p.name;
       const label = document.createElement('label');
       label.append(element('span', p.name));
       const select = document.createElement('select');
@@ -155,12 +157,18 @@ function showPrinters(printers) {
         option.value = value;
         select.append(option);
       }
-      select.onchange = () => run(() => amhitz.invoke('printing.setSharing', { printer: p.name, sharing: select.value }));
+      select.onchange = () => run(async () => {
+        try {
+          await amhitz.invoke('printing.setSharing', { printer: item.dataset.name, sharing: select.value }, answerTimeoutMs);
+        } catch (error) {
+          select.value = item.dataset.sharing;
+          if (error.code !== 'declined') throw error;
+        }
+      });
       label.append(select);
-      item = document.createElement('li');
-      item.dataset.name = p.name;
       item.append(label);
     }
+    item.dataset.sharing = p.sharing;
     item.querySelector('select').value = p.sharing;
     if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
   });
@@ -169,7 +177,7 @@ function showPrinters(printers) {
 byId('pair-computer').onclick = () => run(async () => {
   const { code } = await post(`${api}/pairing-codes`);
   try {
-    await amhitz.invoke('printing.pair', { code }, pairingTimeoutMs);
+    await amhitz.invoke('printing.pair', { code }, answerTimeoutMs);
   } catch (error) {
     if (error.code !== 'declined') throw error;
   }

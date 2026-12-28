@@ -155,6 +155,112 @@ public sealed class BridgeTests : IAsyncLifetime
         Assert.Null(_computer.Client.Pairing);
     }
 
+    [Theory]
+    [InlineData("none", "owner")]
+    [InlineData("none", "group")]
+    [InlineData("owner", "group")]
+    public async Task ExtendingSharing_AsksBeforeChanging(string from, string to)
+    {
+        await AskAsync(Hello);
+        _computer.Client.SetSharing(TestComputer.Hall, ParseSharing(from));
+        _view.Questions.Clear();
+
+        var shared = await AskAsync(Share(TestComputer.Hall, to));
+
+        Assert.Equal(ParseSharing(to), CurrentSharing(TestComputer.Hall));
+        Assert.Equal(to, shared.GetProperty("printers").EnumerateArray()
+            .Single(p => p.GetProperty("name").GetString() == TestComputer.Hall).GetProperty("sharing").GetString());
+        var question = Assert.Single(_view.Questions);
+        Assert.Contains(TestComputer.Hall, question);
+        Assert.Contains("Example", question);
+    }
+
+    [Theory]
+    [InlineData("none", "owner")]
+    [InlineData("none", "group")]
+    [InlineData("owner", "group")]
+    public async Task DeclinedSharingExpansion_ChangesNothing(string from, string to)
+    {
+        await AskAsync(Hello);
+        _computer.Client.SetSharing(TestComputer.Hall, ParseSharing(from));
+        _view.Questions.Clear();
+        _view.Confirm = () => Task.FromResult(false);
+
+        Assert.Equal(BridgeError.Declined, await ErrorAsync(Share(TestComputer.Hall, to)));
+
+        Assert.Equal(ParseSharing(from), CurrentSharing(TestComputer.Hall));
+        Assert.Single(_view.Questions);
+    }
+
+    [Theory]
+    [InlineData("owner", "none")]
+    [InlineData("group", "none")]
+    [InlineData("group", "owner")]
+    [InlineData("none", "none")]
+    [InlineData("owner", "owner")]
+    [InlineData("group", "group")]
+    public async Task ReducingOrKeepingSharing_DoesNotAsk(string from, string to)
+    {
+        await AskAsync(Hello);
+        _computer.Client.SetSharing(TestComputer.Hall, ParseSharing(from));
+        _view.Questions.Clear();
+
+        await AskAsync(Share(TestComputer.Hall, to));
+
+        Assert.Empty(_view.Questions);
+        Assert.Equal(ParseSharing(to), CurrentSharing(TestComputer.Hall));
+    }
+
+    [Fact]
+    public async Task SecondOpenQuestion_IsBusy()
+    {
+        await AskAsync(Hello);
+        var question = new TaskCompletionSource<bool>();
+        _view.Confirm = () => question.Task;
+        var first = Bridge.ProcessAsync(Page, Share(TestComputer.Hall, "owner"));
+
+        Assert.Equal(BridgeError.Busy, await ErrorAsync(Share(TestComputer.Office, "group")));
+        Assert.Equal(BridgeError.Busy, await ErrorAsync(Pair("ABCD-2345")));
+
+        question.SetResult(false);
+        var answer = JsonElement.Parse((await first.WaitAsync(TimeSpan.FromSeconds(5), Ct))!);
+        Assert.Equal(BridgeError.Declined, answer.GetProperty("error").GetProperty("code").GetString());
+        Assert.All(_computer.Client.GetPrinters(), p => Assert.Equal(PrinterSharing.None, p.Sharing));
+
+        _view.Confirm = () => Task.FromResult(true);
+        await AskAsync(Share(TestComputer.Hall, "owner"));
+        Assert.Equal(PrinterSharing.Owner, CurrentSharing(TestComputer.Hall));
+    }
+
+    [Fact]
+    public async Task PageLeftDuringSharingQuestion_ChangesNothingAndAnswersNothing()
+    {
+        await AskAsync(Hello);
+        var question = new TaskCompletionSource<bool>();
+        _view.Confirm = () => question.Task;
+        var change = Bridge.ProcessAsync(Page, Share(TestComputer.Hall, "group"));
+
+        Bridge.StartDocument();
+        question.SetResult(true);
+
+        Assert.Null(await change.WaitAsync(TimeSpan.FromSeconds(5), Ct));
+        Assert.All(_computer.Client.GetPrinters(), p => Assert.Equal(PrinterSharing.None, p.Sharing));
+
+        await AskAsync(Hello);
+        _view.Confirm = () => Task.FromResult(false);
+        Assert.Equal(BridgeError.Declined, await ErrorAsync(Share(TestComputer.Hall, "group")));
+    }
+
+    [Fact]
+    public async Task PrintWindowSetSharing_DoesNotAsk()
+    {
+        _view.Confirm = () => throw new InvalidOperationException("The print window must not ask.");
+        await _module.SetSharingAsync(_view, TestComputer.Hall, PrinterSharing.Group);
+
+        Assert.Equal(PrinterSharing.Group, CurrentSharing(TestComputer.Hall));
+        Assert.Empty(_view.Questions);
+    }
+
     [Fact]
     public async Task PageLeftDuringTheQuestion_NeitherPairsNorAnswers()
     {
@@ -303,6 +409,11 @@ public sealed class BridgeTests : IAsyncLifetime
 
     private static string Share(string printer, string sharing)
         => $$$"""{"id":"4","method":"printing.setSharing","data":{"printer":"{{{printer}}}","sharing":"{{{sharing}}}"}}""";
+
+    private static PrinterSharing ParseSharing(string sharing) => Enum.Parse<PrinterSharing>(sharing, ignoreCase: true);
+
+    private PrinterSharing CurrentSharing(string printer)
+        => _computer.Client.GetPrinters().Single(p => p.Name == printer).Sharing;
 
     private async Task<JsonElement> AskAsync(string message)
     {

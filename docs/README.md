@@ -2,7 +2,7 @@
 
 | Document | Content |
 |---|---|
-| [explanation/concept.md](explanation/concept.md) | Goal, packages, design decisions, risks, open questions. Start here. |
+| [explanation/concept.md](explanation/concept.md) | Goal, packages, design decisions, risks, publication decisions. Start here. |
 | [how-to/add-printing.md](how-to/add-printing.md) | Add the server part to your own application: tables, users, storage, reverse proxy |
 | [how-to/publish-packages.md](how-to/publish-packages.md) | For the maintainer: publish the packages on nuget.org |
 | [reference/public-api.md](reference/public-api.md) | Public .NET API and build properties |

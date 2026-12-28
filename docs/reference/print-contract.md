@@ -36,7 +36,7 @@ A job contains `id`, `title`, `printer`, `status`, `size`, `sha256`, `expiresAt`
 
 - `installationId` is a GUID the client creates once and keeps. `deviceId` identifies the pairing on the server.
 - `platform` is free text for display. The server does not act on it.
-- `sharing`: `none`, `owner` or `group`. New printers start with `none`. It is changed only at the client: by the user, and in the shell also by the page of the application, see the [bridge contract](bridge-contract.md#pairing). The server has no call for it.
+- `sharing`: `none`, `owner` or `group`. New printers start with `none`. It is changed only at the client: in the print window by the user, and in the shell by the page of the application after the user confirms an extension, see the [bridge contract](bridge-contract.md#sharing). The server has no call for it.
 - `PUT /printers` replaces the whole list. Names are unique.
 
 ### Pairing and token

@@ -228,6 +228,15 @@
   <data name="Print_PairFailed" xml:space="preserve">
     <value>Die Kopplung ist fehlgeschlagen.</value>
   </data>
+  <data name="Print_Share" xml:space="preserve">
+    <value>Darf {0} einen Drucker freigeben?</value>
+  </data>
+  <data name="Print_ShareText" xml:space="preserve">
+    <value>Die Seite möchte die Freigabe von „{0}“ von {1} auf {2} ändern.</value>
+  </data>
+  <data name="Print_ShareAction" xml:space="preserve">
+    <value>Freigeben</value>
+  </data>
   <data name="Print_Code" xml:space="preserve">
     <value>Kopplungscode</value>
   </data>
