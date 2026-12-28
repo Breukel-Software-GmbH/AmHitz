@@ -49,6 +49,36 @@ try {
     $expected = @(Get-ChildItem (Join-Path $root 'src') -Directory).Count
     Assert-True ($packages.Count -eq $expected) "all $expected packages were created"
 
+    # Published versions cannot be changed any more, so what they demand has to be right.
+    foreach ($package in $packages) {
+        $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+        try {
+            $entry = $archive.Entries | Where-Object FullName -Like '*.nuspec'
+            $reader = [IO.StreamReader]::new($entry.Open())
+            $nuspec = [xml] $reader.ReadToEnd()
+            $reader.Dispose()
+            $own = @($nuspec.GetElementsByTagName('dependency') | Where-Object id -Like 'AmHitz.*')
+            $loose = @($own | Where-Object version -NE "[$version]")
+            if ($loose) { throw "$($package.Name) accepts other versions of $($loose[0].id): $($loose[0].version)" }
+
+            foreach ($library in $archive.Entries | Where-Object { $_.FullName -Like 'lib/*.dll' -and $_.Name -notlike '*.resources.dll' }) {
+                $content = [IO.MemoryStream]::new()
+                $stream = $library.Open()
+                $stream.CopyTo($content)
+                $stream.Dispose()
+                $content.Position = 0
+                $image = [Reflection.PortableExecutable.PEReader]::new($content)
+                $symbols = @($image.ReadDebugDirectory() | Where-Object Type -EQ 'EmbeddedPortablePdb')
+                $image.Dispose()
+                if (-not $symbols) { throw "$($package.Name) has no symbols for $($library.FullName)." }
+            }
+        }
+        finally {
+            $archive.Dispose()
+        }
+    }
+    Assert-True $true 'the packages demand each other in the same version and contain symbols'
+
     # A package cache of its own: the version is always the same, and an old one must never be used.
     $env:NUGET_PACKAGES = Join-Path $work 'packages'
     Set-Content (Join-Path $work 'nuget.config') @"

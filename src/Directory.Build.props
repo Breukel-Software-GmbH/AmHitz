@@ -7,6 +7,9 @@
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>aspnetcore;blazor;printing;print-client;desktop;webview;windows;macos</PackageTags>
+    <!-- Symbols travel inside the assemblies, so that debugging needs no symbol server. -->
+    <DebugType>embedded</DebugType>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Self-explanatory public members and parameters need no comment. -->
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
