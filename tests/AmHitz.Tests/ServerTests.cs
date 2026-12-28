@@ -741,6 +741,8 @@ public sealed class ServerTests : IClassFixture<TestApp>
     {
         var user = await _world.NewUserAsync();
         var client = await _world.PairedClientAsync(user, Office);
+        var started = await _world.PrintAsync(user, client.Id, Office.Name);
+        await client.WorkAsync(Crash.AfterPrinting);
         var job = await _world.PrintAsync(user, client.Id, Office.Name);
 
         await _world.DbAsync(async db =>
@@ -749,11 +751,15 @@ public sealed class ServerTests : IClassFixture<TestApp>
             return 0;
         });
 
-        await AssertUnauthorizedAsync(client);
-        await _world.PairedClientAsync(await _world.NewUserAsync(), Office);
-        await _world.CleanUpAsync();
+        // Nobody polls any more, and still neither the job nor its file stays open.
         var row = await _world.RowAsync(job.Id);
         Assert.Equal(("Test User", JobStatus.Failed, JobFailureReason.DeviceRemoved), (row.UserName, row.Status, row.Reason));
+        Assert.NotNull(row.FinishedAt);
+        var ofStarted = await _world.RowAsync(started.Id);
+        Assert.Equal((JobStatus.Failed, JobFailureReason.OutcomeUnknown), (ofStarted.Status, ofStarted.Reason));
+        await _world.CleanUpAsync();
+        Assert.False(_world.HasFile(row.FileName));
+        await AssertUnauthorizedAsync(client);
     }
 
     [Fact]
