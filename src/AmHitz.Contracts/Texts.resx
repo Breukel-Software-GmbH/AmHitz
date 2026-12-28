@@ -141,6 +141,9 @@
   <data name="Status_Started" xml:space="preserve">
     <value>Handover in progress</value>
   </data>
+  <data name="Status_Unknown" xml:space="preserve">
+    <value>Unknown status</value>
+  </data>
   <data name="Status_HandedOver" xml:space="preserve">
     <value>Handed over to the printer</value>
   </data>

@@ -24,33 +24,37 @@ public static class PrintContract
     private static JsonSerializerOptions CreateJson()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        options.Converters.Add(new FailureReasonConverter());
+        options.Converters.Add(new TolerantConverter<JobFailureReason>(JobFailureReason.Other));
+        options.Converters.Add(new TolerantConverter<JobStatus>(JobStatus.Unknown));
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
     }
 
-    /// <summary>New reasons do not need a new contract version, so an unknown one must not be an error.</summary>
-    private sealed class FailureReasonConverter : JsonConverter<JobFailureReason>
+    /// <summary>
+    /// New reasons and states do not need a new contract version, so an unknown one must not be an error: it would make the
+    /// whole list of jobs unreadable.
+    /// </summary>
+    private sealed class TolerantConverter<T>(T unknown) : JsonConverter<T> where T : struct, Enum
     {
-        public override JobFailureReason Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
                 throw new JsonException();
 
             var text = reader.GetString();
-            foreach (var reason in Enum.GetValues<JobFailureReason>())
+            foreach (var value in Enum.GetValues<T>())
             {
-                if (Name(reason) == text)
-                    return reason;
+                if (Name(value) == text)
+                    return value;
             }
 
-            return JobFailureReason.Other;
+            return unknown;
         }
 
-        public override void Write(Utf8JsonWriter writer, JobFailureReason value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
             => writer.WriteStringValue(Name(value));
 
-        private static string Name(JobFailureReason reason) => JsonNamingPolicy.CamelCase.ConvertName(reason.ToString());
+        private static string Name(T value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
     }
 }

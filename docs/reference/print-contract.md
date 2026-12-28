@@ -62,7 +62,7 @@ No status says "printed".
 
 Values for `reason`: `outcomeUnknown`, `interrupted`, `printerNotShared`, `printerMissing`, `printerRejected`, `fileUnreadable`, `fileMissing`, `tooManyDownloads`, `deviceRemoved`, `other`.
 
-An unknown reason is read as `other`. `interrupted` means that the client was stopped after the start but certainly before the handover, so nothing was printed.
+A client leaves a job with an unknown status alone and processes the others. An unknown reason is read as `other`. `interrupted` means that the client was stopped after the start but certainly before the handover, so nothing was printed.
 
 `outcomeUnknown` must be shown prominently: the document may be lying in the printer. A later receipt still corrects the job.
 
@@ -128,4 +128,4 @@ There is no endpoint for the application's own documents, because only the appli
 
 ## Changes to the contract
 
-New optional fields, reason codes and error codes do not need a new version. A changed meaning, a changed type or a removed field does.
+New optional fields, status values, reason codes and error codes do not need a new version. A new status may only be used for jobs that an older client can leave alone. A changed meaning, a changed type or a removed field does.

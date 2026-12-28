@@ -296,7 +296,8 @@ public sealed class PrintClient : IDisposable
     {
         foreach (var job in open)
         {
-            if (_inProgress.TryAdd(job.Id, 0))
+            // Nobody knows what a status of a newer server means for printing.
+            if (job.Status != JobStatus.Unknown && _inProgress.TryAdd(job.Id, 0))
                 _queues[job.Printer] = ProcessAfterAsync(_queues.GetValueOrDefault(job.Printer, Task.CompletedTask), job, ct);
         }
     }

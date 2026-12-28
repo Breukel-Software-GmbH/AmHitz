@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using AmHitz.Client;
 
 namespace AmHitz.Tests;
@@ -26,6 +27,33 @@ public sealed class PrintClientTests(TestApp app) : IClassFixture<TestApp>
 
         await computer.StepAsync();
         Assert.Single(computer.Printer.Prints);
+    }
+
+    [Fact]
+    public async Task JobWithAnUnknownStatus_IsLeftAloneAndDoesNotHoldUpTheOthers()
+    {
+        using var computer = await new TestComputer(app).ReadyAsync();
+        var strange = await computer.PrintAsync();
+        var normal = await computer.PrintAsync(TestComputer.Office);
+        computer.Connection.Intervention = async (path, response) =>
+        {
+            if (!path.EndsWith("/device/jobs"))
+                return;
+
+            var list = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!;
+            foreach (var job in list["jobs"]!.AsArray().Where(j => (Guid)j!["id"]! == strange.Id))
+                job!["status"] = "somethingNew";
+            response.Content = JsonContent.Create(list);
+        };
+
+        Assert.Equal(TimeSpan.FromSeconds(4), await computer.StepAsync());
+        Assert.Equal(TestComputer.Office, Assert.Single(computer.Printer.Prints).Printer);
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(normal)).Status);
+        Assert.Equal(JobStatus.Waiting, (await computer.OnServerAsync(strange)).Status);
+
+        computer.Connection.Intervention = null;
+        await computer.StepAsync();
+        Assert.Equal(JobStatus.HandedOver, (await computer.OnServerAsync(strange)).Status);
     }
 
     [Fact]

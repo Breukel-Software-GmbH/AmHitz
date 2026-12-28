@@ -39,7 +39,7 @@ public sealed class ContractTests
     }
 
     [Fact]
-    public void Json_UsesNamesAndToleratesNewReasons()
+    public void Json_UsesNamesAndToleratesNewReasonsAndStates()
     {
         var json = JsonSerializer.Serialize(new ReceiptRequest(false, null, JobFailureReason.PrinterMissing), PrintContract.Json);
         Assert.Contains("\"reason\":\"printerMissing\"", json);
@@ -47,6 +47,8 @@ public sealed class ContractTests
         Assert.Equal(JobFailureReason.Other, Read("\"somethingNew\"").Reason);
         Assert.Null(Read("null").Reason);
         Assert.Throws<JsonException>(() => Read("3"));
+        Assert.Equal([JobStatus.HandedOver, JobStatus.Unknown],
+            JsonSerializer.Deserialize<JobStatus[]>("""["handedOver","somethingNew"]""", PrintContract.Json)!);
 
         static ReceiptRequest Read(string reason)
             => JsonSerializer.Deserialize<ReceiptRequest>($"{{\"handedOver\":false,\"reason\":{reason}}}", PrintContract.Json)!;

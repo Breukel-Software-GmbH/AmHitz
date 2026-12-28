@@ -11,6 +11,8 @@ public enum PrinterSharing
 /// <summary>Proven steps. There is no "printed": the server only learns that the document was handed over.</summary>
 public enum JobStatus
 {
+    /// <summary>From a newer server. The print client leaves such a job alone. Never stored or sent.</summary>
+    Unknown = -1,
     Waiting = 0,
     Accepted = 1,
     Started = 2,
